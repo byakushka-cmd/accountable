@@ -8,6 +8,7 @@ Read `docs/spec.md` first. It describes the product.
 
 Each change has a folder `docs/changes/<branch name>/` with its `intent.md` and `plan.md`. Read only the folder for the current change.
 
+- `docs/STANDARDS.md`: how to write code
 - `docs/TECH_STACK.md`: the stack
 - `docs/BRAND.md`: the look, for UI work
 - `docs/STATUS.md`: what's done so far

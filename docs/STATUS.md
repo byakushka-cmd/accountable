@@ -1,6 +1,6 @@
 # Status
 
-The product is described in `docs/spec.md`. The MVP intent and plan are in `docs/changes/mvp/`.
+The product is described in `docs/spec.md`. Coding standards are in `docs/STANDARDS.md`. The MVP intent and plan are in `docs/changes/mvp/`.
 
 The Accountable MVP is built. Start it with `npm run dev`, then open http://127.0.0.1:5173. The first start fills a new database with sample data. Reset to that sample set with `npm run seed`, which asks you to type `yes`. Run every test with `npm test`.
 
