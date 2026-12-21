@@ -1,1 +1,1 @@
-Design of the MVP is under way: `docs/spec.md` holds the requirements and the design. Next is choosing a dashboard and pipeline mockup, then writing `docs/plan.md`.
+Design of the MVP: `docs/spec.md` records the chosen mockup, Ledger dashboard with the aligned Studio pipeline, in `docs/mockups/mockup-chosen.html`. Next is writing `docs/plan.md`.

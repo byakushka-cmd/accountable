@@ -232,7 +232,7 @@ Contacts also have a status filter: All, Lead, Qualified or Customer. It works t
 
 ## 2. Design
 
-The mockups will settle the details of the look. This section fixes what every mockup and the build must follow.
+The chosen mockup in section 5 settles the look. This section fixes what the build must follow.
 
 ### 2.1 Brand applied
 
@@ -331,4 +331,10 @@ Negative paths that tests must cover: delete confirmation and cancel; blocked co
 
 ## 5. Chosen mockup
 
-Not chosen yet. After the three dashboard and pipeline mockups, this section will record which one was chosen and why.
+Chosen on 2026-12-21: `docs/mockups/mockup-chosen.html`, with screenshots beside it.
+
+- **Dashboard:** mockup 2, Ledger. The serif heading, four figures, full-width revenue line, deals-won bars, stage funnel, recent activity and follow-ups stay as in that mockup.
+- **Pipeline:** mockup 3, Studio, restyled to match Ledger. Same top bar, type and white panels. Studio’s denser cards stay: value and expected revenue on one row, close date and probability on the next.
+- **Alignment:** the six columns share one grid. Stage name, count, totals and Add deal sit on the same rows in every column. Inside each card, money sits left, expected revenue and probability sit right, and dates line up under the values.
+
+Why this combination: the Ledger dashboard is easier to read at a glance, and the Studio pipeline shows more of each deal without crowding. Matching the pipeline to the dashboard keeps the two screens looking like one product.
