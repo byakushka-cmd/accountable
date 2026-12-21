@@ -1,51 +1,22 @@
-# Spec: the Accountable MVP
+# Accountable
 
-This spec turns `docs/intent.md` into requirements and a design that `docs/plan.md` can be built from. If the two disagree, `docs/intent.md` wins, except where a concern below has been decided otherwise. The chosen mockup will be recorded in section 5 after the look is chosen.
+## Problem
 
-There is no brand skill in this repo. The look follows `docs/BRAND.md`.
+A small business keeps track of its customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next.
 
-## Concerns
+## The product
 
-These were raised when the spec was drafted. Each recommendation was agreed on 2026-12-21. The rest of the spec follows them.
+Accountable is a sales CRM for one person, running on their own computer. It is the everyday record of organizations, contacts, deals and the work around them. The look follows `docs/BRAND.md`.
 
-1. **Won and Lost columns show this quarter only.**
-   - **Decision:** each has a link to the rest in Deals. Their column totals cover this quarter too, and say so. The board's own totals count open deals only.
-   - **Why:** otherwise every deal ever closed would sit on the board.
+Five sections:
 
-2. **Close date when a deal is won or lost.**
-   - **Decision:** if the close date is empty, set it to today. Keep an existing date. Dashboard months use that close date. Reopening keeps the date, and it can be edited. Close date is required on every deal, so a new deal always has one.
-   - **Why:** the dashboard needs a date to place won revenue in a month.
+- **Dashboard**, the landing page: how sales are going at a glance. Deals won and revenue won month by month over the last 12 months, including the current month; the open pipeline and its expected revenue (each deal's value times its probability of close); a sales funnel showing the value, deal count and expected revenue of deals currently in each open stage; recent activity; and the follow-ups that are coming up or overdue. It has a line chart, a bar chart and a visual of the pipeline.
+- **Organizations**: the companies we do business with. Open one to see its contacts and deals, and to add a contact or deal already linked to that organization.
+- **Contacts**: the people we deal with, including leads and customers, with a filter by status. Open one to see their organization and a timeline of everything that has happened with them.
+- **Deals**: the potential sales, with each one's stage, value and close date. Open one to see its details and its timeline. A deal still open after its expected close date stands out, in the table and on its pipeline card.
+- **Pipeline**: the deals as cards on a board, one column per stage, including Won and Lost. Drag a card to another column to change the deal's stage, or within a column to change its place. A card can be dropped anywhere in a column, and it stays where it was dropped. A new deal can be added straight into a column, at that stage. The board shows the total value and expected revenue of the deals still open, each open column shows its own, and the figures change as soon as a card moves. Won and Lost columns show this quarter only, with a link to the rest in Deals, and they do not add to the open totals.
 
-3. **The funnel shows the value in each open stage.**
-   - **Decision:** for New to Negotiation, each stage shows its value, deal count and expected revenue.
-   - **Why:** that matches the pipeline's open-column totals, so the two screens agree.
-
-4. **Required fields.**
-   - **Decision:** organization name; contact name, organization and status; deal name, organization, main contact, stage, value and close date. Email, phone, website, industry, notes and job title are optional. New contacts start as Lead. New deals start at New unless added in a pipeline column.
-   - **Why:** the tables and the dashboard need those fields to be useful on day one.
-
-5. **Moving a contact to another organization.**
-   - **Decision:** allow it, and require a new main contact from the new organization on each affected deal before the save can finish.
-   - **Why:** every deal's main contact must belong to the deal's organization.
-
-6. **An activity linked to both a contact and a deal.**
-   - **Decision:** deleting one record removes that link. The activity stays if it is still linked to the other record. The activity is deleted only when it has no remaining contact or deal.
-   - **Why:** a shared activity is part of both timelines.
-
-7. **Record pages can change data.**
-   - **Decision:** from organization, contact and deal pages: edit and delete that record, open linked records, and on contact and deal pages log, edit and delete activities. From an organization page, add a contact or deal already linked to that organization.
-   - **Why:** a salesperson working one account should not have to go back to the tables for every change.
-
-8. **Reset and sample data.**
-   - **Decision:** `npm run seed` asks for confirmation, then replaces all data with the sample set. Sample data: about 12 organizations, 30 contacts, 40 deals and 80 activities.
-   - **Why:** reset is destructive, and a modest set is enough for every screen to look alive.
-
-9. **A few design choices the intent left open.**
-   - **Today** is the computer's local date.
-   - Fonts are bundled with the app, because it must work with no internet.
-   - Winning a deal does not change the main contact's status.
-   - `npm run dev` is the one command after a one-time setup of Node, uv and `npm install`.
-   - Sea Green and Marigold are darkened when used as small text, as the brand requires. Cerulean and Raspberry are darkened when used behind small white text.
+This document describes the product as it is.
 
 ---
 
@@ -56,8 +27,10 @@ These were raised when the spec was drafted. Each recommendation was agreed on 2
 - **User:** one salesperson, using the latest Chrome or Edge on their own computer.
 - **Screens:** laptop and desktop, designed at 1440×900 and working down to 1280×800. Light mode only.
 - **Runs locally:** no internet needed to use the app. Data lives in a SQLite file.
+- **Start:** after a one-time setup of Node, uv and `npm install`, `npm run dev` starts the app.
 - **Saving:** every change saves as it is made. Changes survive a refresh and a restart.
-- **Out of scope:** everything listed as not in the MVP in `docs/intent.md`.
+
+**Not in the product:** sign-in, user accounts or several users; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; running it for anyone beyond the computer it is on.
 
 ### 1.2 Records
 
@@ -78,8 +51,10 @@ These were raised when the spec was drafted. Each recommendation was agreed on 2
 | Email | text | Optional. Must look like an email address if filled in |
 | Phone | text | Optional. Any format |
 | Job title | text | Optional |
-| Organization | link | Required |
+| Organization | link | Required. Every contact belongs to an organization |
 | Status | Lead, Qualified or Customer | Required. New contacts start as Lead |
+
+A lead is a contact with the lead status. There is no separate list of leads. Winning a deal does not change the main contact's status.
 
 **Deal**
 
@@ -106,7 +81,9 @@ These were raised when the spec was drafted. Each recommendation was agreed on 2
 | Follow-up date | date | Optional |
 | Done | yes or no | Only applies when there is a follow-up date. Starts as not done |
 
-**Stage change.** The app records one each time a deal changes stage: the deal, the old stage, the new stage and when. It cannot be edited. Creating a deal does not record a stage change.
+An activity relates to a contact, a deal, or both. If it is linked to both, it appears on both timelines.
+
+**Stage change.** The app records one each time a deal changes stage: the deal, the old stage, the new stage and when. It cannot be edited. Creating a deal does not record a stage change. The entry reads "Moved from Proposal to Negotiation", and it appears on the deal's timeline and in the dashboard's recent activity.
 
 Every record keeps the time it was created and last updated.
 
@@ -117,8 +94,8 @@ Every record keeps the time it was created and last updated.
 - Usual probabilities: New 10%, Qualified 25%, Proposal 50%, Negotiation 75%, Won 100%, Lost 0%. These are fixed.
 - A deal can change stage on the board, on its own page or in the edit form, including moving a Won or Lost deal back to an open stage. Whichever way it happens:
   1. The probability becomes the new stage's usual one, unless the same save also sets a probability by hand.
-  2. A stage change is recorded, and appears as "Moved from Proposal to Negotiation".
-  3. If the new stage is Won or Lost and the close date is empty, the close date becomes today.
+  2. A stage change is recorded.
+  3. If the new stage is Won or Lost and the close date is empty, the close date becomes today. An existing close date is kept. Reopening a deal keeps its close date, and the date can be edited.
 - A probability set by hand is kept through edits and moves within a column, and replaced at the next stage change. When a deal's probability differs from its stage's usual one, it shows "Set by hand".
 - Moving a card within its column changes only its position.
 - Changing a deal's organization requires picking a main contact from the new organization.
@@ -148,13 +125,15 @@ Every record keeps the time it was created and last updated.
 | Deal | Never | Activities lose the deal link and are deleted if nothing remains. Stage changes of the deal are deleted |
 | Activity | Never | Only that activity is deleted |
 
+Deleting an organization deletes its contacts and deals. An activity linked only to deleted records is deleted. An activity still linked to a remaining contact or deal is kept, with the deleted link removed.
+
 The confirmation asks first and lists everything that will go, with real counts. A blocked contact delete says which deals must get another main contact, or be deleted, first. A delete cannot be undone.
 
-**Moving a contact to another organization.** If the contact is the main contact on deals, the save cannot finish until each of those deals has a new main contact from the new organization.
+**Moving a contact to another organization.** Allowed. If the contact is the main contact on deals, the save cannot finish until each of those deals has a new main contact from the new organization.
 
 ### 1.4 Dashboard figures
 
-**"Today"** is the computer's local date. Quarters are calendar quarters.
+**Today** is the computer's local date. Quarters are calendar quarters. Dashboard months for won deals use the close date.
 
 **Won figures** cover the last 12 months, including the current month:
 
@@ -171,23 +150,23 @@ The confirmation asks first and lists everything that will go, with real counts.
 |---|---|
 | Open pipeline | Total value of open deals, and how many there are |
 | Expected revenue | Sum of value × probability across open deals, rounded to whole dollars at the end |
-| Funnel | For each open stage: its value, deal count and expected revenue |
+| Funnel | For each open stage, New through Negotiation: its value, deal count and expected revenue |
 
 **Recent activity** shows the 10 latest activities and stage changes, newest first.
 
 **Follow-ups** shows overdue first, then coming up, each sorted by date.
 
-The dashboard is visually stunning. The exact layout is the chosen mockup's call, as long as it has a line chart, a bar chart and a visual of the pipeline.
-
 ### 1.5 Tables
 
-Organizations, Contacts and Deals all behave the same way:
+Every table has a search box, columns you can sort by clicking their headings, a way to add a new record, and edit and delete on each row. That is how a new deal, lead or customer is added. Each table's search looks at that table's own visible fields, such as name, email and organization. There is no global search.
 
-- **Search:** filters as you type, ignores case, and matches the text of any column shown on that table. There is no global search.
+Organizations, Contacts and Deals:
+
+- **Search:** filters as you type, ignores case, and matches the text of any column shown on that table.
 - **Sort:** click a heading to sort by it. Click again to reverse. An arrow shows the direction.
 - **Add:** a button for a new record.
 - **Edit and delete:** on every row. Clicking the row opens the record.
-- **One page:** all rows are on one page. No pagination in the MVP.
+- **One page:** all rows are on one page. There is no pagination.
 
 | Table | Columns | Starts sorted by |
 |---|---|---|
@@ -197,16 +176,20 @@ Organizations, Contacts and Deals all behave the same way:
 
 Contacts also have a status filter: All, Lead, Qualified or Customer. It works together with the search.
 
+From an organization, contact or deal page you can edit and delete that record. From a contact or deal page you can also log, edit and delete activities. From an organization page you can add a contact or deal already linked to that organization.
+
 ### 1.6 Pipeline
 
 - Six columns: New, Qualified, Proposal, Negotiation, Won, Lost.
-- Open columns show every open deal in that stage. Won and Lost show deals whose close date is in this quarter, with a link to the rest in Deals.
+- Open columns show every open deal in that stage. Won and Lost show deals whose close date is in this quarter, with a link to the rest in Deals. Their column totals cover this quarter too, and say so.
 - A card shows the deal name, organization, value, expected revenue and close date. Late deals stand out.
 - Drag a card to another column to change stage, or within a column to change place. A card can be dropped anywhere in a column and stays there after a refresh.
 - A new deal can be added in a column, at that stage. The organization and a main contact from that organization are required.
-- The board shows total value and expected revenue of open deals. Each open column shows its own. Won and Lost columns show this quarter's totals and say so. Figures change as soon as a card moves.
+- The board shows total value and expected revenue of open deals. Each open column shows its own. Won and Lost do not add to the open totals. Figures change as soon as a card moves.
 
 ### 1.7 Sample data
+
+Accountable comes with realistic sample data, so every screen looks alive the first time it starts.
 
 - About 12 organizations in several industries, 30 contacts, 40 deals and 80 activities.
 - Every contact status and every deal stage appears.
@@ -227,12 +210,13 @@ Contacts also have a status filter: All, Lead, Qualified or Customer. It works t
 - **Errors:** none in the browser console on any screen.
 - **Empty states:** a table or list with nothing in it says so in plain words and offers the matching add action.
 - **No server:** if the backend is not running, the page says so in plain words.
+- **A failed save** says what is missing or invalid, next to the field.
 
 ---
 
 ## 2. Design
 
-The chosen mockup in section 5 settles the look. This section fixes what the build must follow.
+The chosen mockup in section 5 is the look.
 
 ### 2.1 Brand applied
 
@@ -259,7 +243,7 @@ The chosen mockup in section 5 settles the look. This section fixes what the bui
 | Raspberry | `#EF476F` | Late and overdue |
 | Sea Mist | `#CDD8DB` | Quiet fills, Lost |
 
-When three things sit side by side, use Sea Green, Marigold and Coral, then Cerulean, then Raspberry. Raspberry is kept mainly for alerts.
+When three things sit side by side, use Sea Green, Marigold and Coral, then Cerulean, then Raspberry. Raspberry is kept mainly for alerts. Cerulean and Raspberry are darkened when used behind small white text.
 
 **Surfaces.** Light mode only. Page background `#F0F4F5`, white panels and cards. Panels are rounded with no outline. No borders on one edge of panels, no single-line borders at the top of the page, and no over-use of gradient fills.
 
@@ -281,7 +265,7 @@ When three things sit side by side, use Sea Green, Marigold and Coral, then Ceru
 
 **Deals.** Table. Late deals stand out. The deal page shows details, linked organization and main contact, and the timeline. Stage can be changed here. Activities can be logged, edited and deleted here.
 
-**Pipeline.** The board described in 1.6.
+**Pipeline.** The board described in 1.6. Stage name, count, totals and Add deal sit on the same rows in every column. Inside each card, value and expected revenue sit on one row, and close date and probability sit on the next. Money sits left, expected revenue and probability sit right, and dates line up under the values.
 
 ### 2.4 Messages
 
@@ -297,35 +281,32 @@ When three things sit side by side, use Sea Green, Marigold and Coral, then Ceru
 - **Frontend:** React and TypeScript with Vite, in `frontend/`. It talks to the backend JSON API.
 - **Backend:** Python 3.12, FastAPI, uv, in `backend/`. `pyproject.toml` and `uv.lock` sit at the repo root.
 - **Database:** a local SQLite file. SQLAlchemy Core, no raw SQL. Sample data is inserted when the database is new.
-- **Libraries:** popular, well-supported ones for tables, charts and drag-and-drop. Do not hand-roll what a mature library does well.
+- **Libraries:** TanStack Table, Recharts and dnd-kit. The frontend does not hand-roll tables, charts or drag-and-drop.
 - **Commands** in the root `package.json`, with `frontend/` as an npm workspace:
   - `npm run dev` starts backend and frontend together
   - `npm test` runs all tests and fails if any fail
   - `npm run seed` resets to the sample data after confirmation
 - **API:** JSON resources for organizations, contacts, deals, activities, stage changes, dashboard figures and pipeline order. The frontend does not keep a second copy of the truth.
 - **Tests:** Vitest for the frontend, pytest for the backend, Playwright Test with installed Google Chrome in `e2e/`. Tests use their own database.
-- **Docs:** `docs/STATUS.md` says how to run the app. Leave `README.md` as it is.
-
-Suggested libraries, unless the plan makes a better case: a table library such as TanStack Table, a chart library such as Recharts, and a drag-and-drop library such as dnd-kit.
+- **Docs:** `docs/STATUS.md` says how to run the app. `README.md` stays as it is.
 
 ---
 
-## 4. Verification
+## 4. Checking the product
 
-Each success criterion in `docs/intent.md` is checked as follows. Passing tests is necessary. Someone still uses the app end to end in Chrome or Edge, as criterion 8 says.
+Tests are necessary. Someone also uses the app end to end in the latest Chrome or Edge, the way a salesperson would: every section and every action, each screen checked by eye, with no errors in the browser console.
 
-| Criterion | How it is checked |
+| What | How it is checked |
 |---|---|
-| 1. Start and land on the dashboard | `npm run dev`, open the app, sample data on every screen |
-| 2. Tables, search, sort, edit, delete, persist, reset | Unit tests for rules; end-to-end tests for the table actions, refresh, restart and seed |
-| 3. Status filter and linked records | End-to-end tests on Contacts and on each record page |
-| 4. Pipeline drag, stage, probability, order, totals, late deals | Unit tests for probability and totals; end-to-end tests for drag, refresh and late styling |
-| 5. Activities, timelines, follow-ups | End-to-end tests for logging, shared activities, stage-change entries, dashboard follow-ups and mark done |
-| 6. Dashboard figures match the data | Unit tests for the figures; end-to-end check after marking a deal won and adding a follow-up |
-| 7. Brand and dashboard charts | Checked by eye against `docs/BRAND.md` and the chosen mockup |
-| 8. Real browser pass | Manual run of every section and action, with the console open |
+| Start and land on the dashboard, with sample data on every screen | `npm run dev`, then open the app |
+| Tables, search, sort, edit, delete, persist, reset | Unit tests for the rules; end-to-end tests for the table actions, refresh, restart and seed |
+| Status filter and linked records | End-to-end tests on Contacts and on each record page |
+| Pipeline drag, stage, probability, order, totals, late deals | Unit tests for probability and totals; end-to-end tests for drag, refresh and late styling |
+| Activities, timelines, follow-ups | End-to-end tests for logging, shared activities, stage-change entries, dashboard follow-ups and mark done |
+| Dashboard figures match the data | Unit tests for the figures; an end-to-end check after marking a deal won and adding a follow-up |
+| Brand and dashboard charts | Checked by eye against `docs/BRAND.md` and the chosen mockup |
 
-Negative paths that tests must cover: delete confirmation and cancel; blocked contact delete; deal save without organization or main contact; contact move that still needs a new main contact; activity with neither contact nor deal; search with no matches.
+Negative paths that tests cover: delete confirmation and cancel; blocked contact delete; deal save without organization or main contact; contact move that still needs a new main contact; activity with neither contact nor deal; search with no matches.
 
 ---
 
@@ -334,7 +315,7 @@ Negative paths that tests must cover: delete confirmation and cancel; blocked co
 Chosen on 2026-12-21: `docs/mockups/mockup-chosen.html`, with screenshots beside it.
 
 - **Dashboard:** mockup 2, Ledger. The serif heading, four figures, full-width revenue line, deals-won bars, stage funnel, recent activity and follow-ups stay as in that mockup.
-- **Pipeline:** mockup 3, Studio, restyled to match Ledger. Same top bar, type and white panels. Studio’s denser cards stay: value and expected revenue on one row, close date and probability on the next.
+- **Pipeline:** mockup 3, Studio, restyled to match Ledger. Same top bar, type and white panels. Studio's denser cards stay: value and expected revenue on one row, close date and probability on the next.
 - **Alignment:** the six columns share one grid. Stage name, count, totals and Add deal sit on the same rows in every column. Inside each card, money sits left, expected revenue and probability sit right, and dates line up under the values.
 
-Why this combination: the Ledger dashboard is easier to read at a glance, and the Studio pipeline shows more of each deal without crowding. Matching the pipeline to the dashboard keeps the two screens looking like one product.
+The Ledger dashboard is easier to read at a glance, and the Studio pipeline shows more of each deal without crowding. Matching the pipeline to the dashboard keeps the two screens looking like one product.
