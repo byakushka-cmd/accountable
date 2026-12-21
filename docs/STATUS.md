@@ -1,1 +1,5 @@
-Build planning is revised again: `docs/plan.md` now covers the spec's screens, rules, empty and no-server states, commands, test databases and proof. Next is building the MVP from that plan. The app is not running yet.
+# Status
+
+The Accountable MVP is built. Start it with `npm run dev`, then open http://127.0.0.1:5173. The first start fills a new database with sample data. Reset to that sample set with `npm run seed`, which asks you to type `yes`. Run every test with `npm test`.
+
+Done: Dashboard, Organizations, Contacts, Deals and Pipeline; search, sort, add, edit and delete; activities, timelines and follow-ups; sample data; persistence across refresh and restart. `npm test` runs pytest, Vitest and Playwright, and fails if any test fails. The dashboard and pipeline were compared with the chosen mockup at 1440×900 and 1280×800. A full browser pass covered every section, including pipeline hold-and-drop and the main buttons.
