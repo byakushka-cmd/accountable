@@ -1,1 +1,1 @@
-Design of the MVP: `docs/spec.md` records the chosen mockup, Ledger dashboard with the aligned Studio pipeline, in `docs/mockups/mockup-chosen.html`. Next is writing `docs/plan.md`.
+Build planning is revised again: `docs/plan.md` now covers the spec's screens, rules, empty and no-server states, commands, test databases and proof. Next is building the MVP from that plan. The app is not running yet.
