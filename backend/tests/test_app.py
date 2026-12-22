@@ -1,7 +1,7 @@
-from datetime import date, timedelta
-from pathlib import Path
 import os
 import subprocess
+from datetime import date, timedelta
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
@@ -37,7 +37,8 @@ def test_new_database_seeds_sample_data(client: TestClient):
     assert any(row["set_by_hand"] for row in deals)
     quarter_start, _ = db.quarter_bounds()
     assert any(
-        row["stage"] in {"won", "lost"} and row["close_date"] < quarter_start.isoformat()
+        row["stage"] in {"won", "lost"}
+        and row["close_date"] < quarter_start.isoformat()
         for row in deals
     )
 
@@ -48,6 +49,7 @@ def test_seed_command_refuses_without_yes(db_file: Path):
         input="no\n",
         text=True,
         capture_output=True,
+        check=False,
         cwd=Path(__file__).resolve().parents[2],
         env={**os.environ, "ACCOUNTABLE_DB": str(db_file)},
     )
@@ -62,6 +64,7 @@ def test_seed_command_restores_sample_data(client: TestClient, db_file: Path):
         input="no\n",
         text=True,
         capture_output=True,
+        check=False,
         cwd=Path(__file__).resolve().parents[2],
         env=env,
     )
@@ -73,6 +76,7 @@ def test_seed_command_restores_sample_data(client: TestClient, db_file: Path):
         input="yes\n",
         text=True,
         capture_output=True,
+        check=False,
         cwd=Path(__file__).resolve().parents[2],
         env=env,
     )
@@ -108,7 +112,9 @@ def test_record_crud_and_validation(client: TestClient):
     assert created.status_code == 200
     org_id = created.json()["id"]
     assert client.get(f"/api/organizations/{org_id}").json()["name"] == "Northwind Test"
-    patched = client.patch(f"/api/organizations/{org_id}", json={"industry": "Logistics"})
+    patched = client.patch(
+        f"/api/organizations/{org_id}", json={"industry": "Logistics"}
+    )
     assert patched.json()["industry"] == "Logistics"
 
     missing_name = client.post("/api/organizations", json={"name": "  "})
@@ -126,12 +132,16 @@ def test_record_crud_and_validation(client: TestClient):
     )
     assert bad_email.status_code == 422
 
-    deal_missing = client.post("/api/deals", json={"name": "No links", "value": 1000, "close_date": "2026-12-30"})
+    deal_missing = client.post(
+        "/api/deals",
+        json={"name": "No links", "value": 1000, "close_date": "2026-12-30"},
+    )
     assert deal_missing.status_code == 422
 
     other_org = client.post("/api/organizations", json={"name": "Other Co"}).json()
     other_contact = client.post(
-        "/api/contacts", json={"name": "Other Person", "organization_id": other_org["id"]}
+        "/api/contacts",
+        json={"name": "Other Person", "organization_id": other_org["id"]},
     ).json()
     wrong_contact = client.post(
         "/api/deals",
@@ -230,18 +240,24 @@ def test_delete_rules_and_previews(client: TestClient):
     assert kept["contact_id"] == shared["contact_id"]
     contact_id = shared["contact_id"]
     blocking = [
-        row for row in client.get("/api/deals").json() if row["main_contact_id"] == contact_id
+        row
+        for row in client.get("/api/deals").json()
+        if row["main_contact_id"] == contact_id
     ]
     for deal in blocking:
         client.delete(f"/api/deals/{deal['id']}")
     client.delete(f"/api/contacts/{contact_id}")
-    leftover = [row for row in client.get("/api/activities").json() if row["id"] == shared["id"]]
+    leftover = [
+        row for row in client.get("/api/activities").json() if row["id"] == shared["id"]
+    ]
     assert leftover == []
     _ = preview
 
 
 def test_stage_probability_and_reopen(client: TestClient):
-    deal = next(row for row in client.get("/api/deals").json() if row["stage"] == "proposal")
+    deal = next(
+        row for row in client.get("/api/deals").json() if row["stage"] == "proposal"
+    )
     moved = client.patch(
         f"/api/deals/{deal['id']}/move", json={"stage": "negotiation", "position": 0}
     ).json()
@@ -254,7 +270,9 @@ def test_stage_probability_and_reopen(client: TestClient):
     kept = client.get(f"/api/deals/{deal['id']}").json()
     assert kept["probability"] == 40
     assert kept["set_by_hand"] is True
-    client.patch(f"/api/deals/{deal['id']}/move", json={"stage": "negotiation", "position": 1})
+    client.patch(
+        f"/api/deals/{deal['id']}/move", json={"stage": "negotiation", "position": 1}
+    )
     still = client.get(f"/api/deals/{deal['id']}").json()
     assert still["probability"] == 40
 
@@ -266,7 +284,9 @@ def test_stage_probability_and_reopen(client: TestClient):
     engine = db.get_engine()
     with engine.connect() as conn:
         changes = conn.execute(
-            select(func.count()).select_from(db.stage_changes).where(db.stage_changes.c.deal_id == deal["id"])
+            select(func.count())
+            .select_from(db.stage_changes)
+            .where(db.stage_changes.c.deal_id == deal["id"])
         ).scalar_one()
     assert changes >= 1
 
@@ -280,7 +300,9 @@ def test_stage_probability_and_reopen(client: TestClient):
     engine = db.get_engine()
     with engine.connect() as conn:
         leftover = conn.execute(
-            select(func.count()).select_from(db.stage_changes).where(db.stage_changes.c.deal_id == deal["id"])
+            select(func.count())
+            .select_from(db.stage_changes)
+            .where(db.stage_changes.c.deal_id == deal["id"])
         ).scalar_one()
     assert leftover == 0
 
@@ -345,13 +367,19 @@ def test_dashboard_figures_and_follow_ups(client: TestClient):
     open_deals = [row for row in deals if row["stage"] in db.OPEN_STAGES]
     assert dashboard["open_pipeline"] == sum(row["value"] for row in open_deals)
     assert dashboard["open_count"] == len(open_deals)
-    expected = db.expected_revenue_total([(row["value"], row["probability"]) for row in open_deals])
+    expected = db.expected_revenue_total(
+        [(row["value"], row["probability"]) for row in open_deals]
+    )
     assert dashboard["expected_revenue"] == expected
     assert len(dashboard["months"]) == 12
     assert len(dashboard["recent"]) == 10
     assert dashboard["funnel"][0]["stage"] == "new"
-    assert dashboard["funnel"][0]["count"] == len([row for row in open_deals if row["stage"] == "new"])
-    assert dashboard["funnel"][0]["value"] == sum(row["value"] for row in open_deals if row["stage"] == "new")
+    assert dashboard["funnel"][0]["count"] == len(
+        [row for row in open_deals if row["stage"] == "new"]
+    )
+    assert dashboard["funnel"][0]["value"] == sum(
+        row["value"] for row in open_deals if row["stage"] == "new"
+    )
     assert "expected_revenue" in dashboard["funnel"][0]
     won = [
         row
@@ -379,12 +407,18 @@ def test_contact_timeline_rules(client: TestClient):
     deals = client.get("/api/deals").json()
     tms = next(row for row in deals if row["name"] == "TMS rollout")
     contact = client.get(f"/api/contacts/{tms['main_contact_id']}").json()
-    labels = [item.get("label") or item.get("description") for item in contact["timeline"]]
-    assert any(item.get("kind") == "stage_change" and item.get("deal_name") == "TMS rollout" for item in contact["timeline"])
+    labels = [
+        item.get("label") or item.get("description") for item in contact["timeline"]
+    ]
+    assert any(
+        item.get("kind") == "stage_change" and item.get("deal_name") == "TMS rollout"
+        for item in contact["timeline"]
+    )
     shared = next(
         item
         for item in contact["timeline"]
-        if item.get("kind") == "activity" and "Shared note on Atlas Freight" in (item.get("description") or "")
+        if item.get("kind") == "activity"
+        and "Shared note on Atlas Freight" in (item.get("description") or "")
     )
     assert shared["deal_id"] == tms["id"]
     _ = labels
@@ -414,11 +448,17 @@ def test_follow_up_done_rules(client: TestClient):
     ).json()
     done = client.patch(f"/api/activities/{created['id']}", json={"done": True}).json()
     assert done["done"] is True
-    undone = client.patch(f"/api/activities/{created['id']}", json={"done": False}).json()
+    undone = client.patch(
+        f"/api/activities/{created['id']}", json={"done": False}
+    ).json()
     assert undone["done"] is False
     neither = client.post(
         "/api/activities",
-        json={"type": "note", "description": "Loose note", "happened_at": "2026-12-21T10:00:00"},
+        json={
+            "type": "note",
+            "description": "Loose note",
+            "happened_at": "2026-12-21T10:00:00",
+        },
     )
     assert neither.status_code == 422
 

@@ -1,12 +1,12 @@
-import { DndContext } from "@dnd-kit/core";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { TestDnd } from "../test/dnd";
 import { DealCard } from "./DealCard";
 
 describe("DealCard", () => {
   it("shows late days and set by hand", () => {
     render(
-      <DndContext>
+      <TestDnd>
         <DealCard
           deal={{
             id: 1,
@@ -26,14 +26,14 @@ describe("DealCard", () => {
           }}
           onOpen={() => undefined}
         />
-      </DndContext>,
+      </TestDnd>,
     );
     expect(screen.getByText("Late 11 days")).toBeInTheDocument();
   });
 
   it("shows set by hand when the probability differs from the stage default", () => {
     render(
-      <DndContext>
+      <TestDnd>
         <DealCard
           deal={{
             id: 2,
@@ -53,8 +53,35 @@ describe("DealCard", () => {
           }}
           onOpen={() => undefined}
         />
-      </DndContext>,
+      </TestDnd>,
     );
     expect(screen.getByText("Set by hand")).toBeInTheDocument();
+  });
+
+  it("opens the deal when the card is clicked", () => {
+    const onOpen = vi.fn();
+    const deal = {
+      id: 3,
+      name: "Pilot seats",
+      organization_id: 1,
+      main_contact_id: 1,
+      organization_name: "Fieldnote Labs",
+      stage: "new" as const,
+      value: 12000,
+      probability: 10,
+      close_date: "2026-12-30",
+      position: 0,
+      expected_revenue: 1200,
+      late: false,
+      days_late: null,
+      set_by_hand: false,
+    };
+    render(
+      <TestDnd>
+        <DealCard deal={deal} onOpen={onOpen} />
+      </TestDnd>,
+    );
+    fireEvent.click(screen.getByTestId("deal-card-3"));
+    expect(onOpen).toHaveBeenCalledWith(deal);
   });
 });

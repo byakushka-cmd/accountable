@@ -21,7 +21,9 @@ export function Topbar() {
             key={link.to}
             to={link.to}
             end={link.to === "/"}
-            className={({ isActive }) => (isActive ? "nav-link is-active" : "nav-link")}
+            className={({ isActive }) =>
+              isActive ? "nav-link is-active" : "nav-link"
+            }
           >
             {link.label}
           </NavLink>

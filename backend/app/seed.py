@@ -2,17 +2,26 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import insert
 
 from app import db
 
-
 ORGANIZATIONS = [
-    ("Northline Logistics", "northline.example", "Logistics", "Regional freight customer."),
+    (
+        "Northline Logistics",
+        "northline.example",
+        "Logistics",
+        "Regional freight customer.",
+    ),
     ("Harbor and Pine", "harborandpine.example", "Retail", "Home goods chain."),
-    ("Brightwell Clinics", "brightwell.example", "Healthcare", "Clinic group in three cities."),
+    (
+        "Brightwell Clinics",
+        "brightwell.example",
+        "Healthcare",
+        "Clinic group in three cities.",
+    ),
     ("Fieldnote Labs", "fieldnote.example", "Software", "Field research tools."),
     ("Oak and Iron", "oakandiron.example", "Manufacturing", "Plant equipment buyer."),
     ("Cedar Mutual", "cedarmutual.example", "Insurance", "Claims platform evaluation."),
@@ -25,42 +34,196 @@ ORGANIZATIONS = [
 ]
 
 CONTACTS = [
-    ("Amina Cole", "amina.cole@northline.example", "555-0101", "Ops lead", 0, "customer"),
+    (
+        "Amina Cole",
+        "amina.cole@northline.example",
+        "555-0101",
+        "Ops lead",
+        0,
+        "customer",
+    ),
     ("Jon Hale", "jon.hale@northline.example", "555-0102", "Buyer", 0, "qualified"),
-    ("Priya Shah", "priya.shah@harborandpine.example", "555-0103", "Store director", 1, "customer"),
-    ("Leo Martins", "leo.martins@harborandpine.example", "555-0104", "IT manager", 1, "lead"),
-    ("Sofia Grant", "sofia.grant@brightwell.example", "555-0105", "Clinic manager", 2, "qualified"),
-    ("Noah Briggs", "noah.briggs@brightwell.example", "555-0106", "Procurement", 2, "lead"),
-    ("Elena Voss", "elena.voss@fieldnote.example", "555-0107", "Founder", 3, "customer"),
-    ("Chris Adeyemi", "chris.adeyemi@fieldnote.example", "555-0108", "Engineer", 3, "qualified"),
-    ("Hannah Berg", "hannah.berg@oakandiron.example", "555-0109", "Plant manager", 4, "customer"),
+    (
+        "Priya Shah",
+        "priya.shah@harborandpine.example",
+        "555-0103",
+        "Store director",
+        1,
+        "customer",
+    ),
+    (
+        "Leo Martins",
+        "leo.martins@harborandpine.example",
+        "555-0104",
+        "IT manager",
+        1,
+        "lead",
+    ),
+    (
+        "Sofia Grant",
+        "sofia.grant@brightwell.example",
+        "555-0105",
+        "Clinic manager",
+        2,
+        "qualified",
+    ),
+    (
+        "Noah Briggs",
+        "noah.briggs@brightwell.example",
+        "555-0106",
+        "Procurement",
+        2,
+        "lead",
+    ),
+    (
+        "Elena Voss",
+        "elena.voss@fieldnote.example",
+        "555-0107",
+        "Founder",
+        3,
+        "customer",
+    ),
+    (
+        "Chris Adeyemi",
+        "chris.adeyemi@fieldnote.example",
+        "555-0108",
+        "Engineer",
+        3,
+        "qualified",
+    ),
+    (
+        "Hannah Berg",
+        "hannah.berg@oakandiron.example",
+        "555-0109",
+        "Plant manager",
+        4,
+        "customer",
+    ),
     ("Owen Clark", "owen.clark@oakandiron.example", "555-0110", "Buyer", 4, "lead"),
-    ("Maya Singh", "maya.singh@cedarmutual.example", "555-0111", "Claims lead", 5, "qualified"),
-    ("Peter Walsh", "peter.walsh@cedarmutual.example", "555-0112", "CIO", 5, "customer"),
-    ("Rita Gomez", "rita.gomez@atlasfreight.example", "555-0113", "VP operations", 6, "customer"),
-    ("Samir Patel", "samir.patel@atlasfreight.example", "555-0114", "Project lead", 6, "qualified"),
-    ("Julia Novak", "julia.novak@helioenergy.example", "555-0115", "Program manager", 7, "qualified"),
+    (
+        "Maya Singh",
+        "maya.singh@cedarmutual.example",
+        "555-0111",
+        "Claims lead",
+        5,
+        "qualified",
+    ),
+    (
+        "Peter Walsh",
+        "peter.walsh@cedarmutual.example",
+        "555-0112",
+        "CIO",
+        5,
+        "customer",
+    ),
+    (
+        "Rita Gomez",
+        "rita.gomez@atlasfreight.example",
+        "555-0113",
+        "VP operations",
+        6,
+        "customer",
+    ),
+    (
+        "Samir Patel",
+        "samir.patel@atlasfreight.example",
+        "555-0114",
+        "Project lead",
+        6,
+        "qualified",
+    ),
+    (
+        "Julia Novak",
+        "julia.novak@helioenergy.example",
+        "555-0115",
+        "Program manager",
+        7,
+        "qualified",
+    ),
     ("Ben Ortiz", "ben.ortiz@helioenergy.example", "555-0116", "Analyst", 7, "lead"),
-    ("Clara Dunn", "clara.dunn@marlowstudio.example", "555-0117", "Studio director", 8, "customer"),
+    (
+        "Clara Dunn",
+        "clara.dunn@marlowstudio.example",
+        "555-0117",
+        "Studio director",
+        8,
+        "customer",
+    ),
     ("Theo Lane", "theo.lane@marlowstudio.example", "555-0118", "Producer", 8, "lead"),
-    ("Ivy Chen", "ivy.chen@pinecrest.example", "555-0119", "Superintendent", 9, "customer"),
-    ("Marcus Bell", "marcus.bell@pinecrest.example", "555-0120", "IT coordinator", 9, "qualified"),
-    ("Nina Rossi", "nina.rossi@redoakfoods.example", "555-0121", "Sales ops", 10, "customer"),
+    (
+        "Ivy Chen",
+        "ivy.chen@pinecrest.example",
+        "555-0119",
+        "Superintendent",
+        9,
+        "customer",
+    ),
+    (
+        "Marcus Bell",
+        "marcus.bell@pinecrest.example",
+        "555-0120",
+        "IT coordinator",
+        9,
+        "qualified",
+    ),
+    (
+        "Nina Rossi",
+        "nina.rossi@redoakfoods.example",
+        "555-0121",
+        "Sales ops",
+        10,
+        "customer",
+    ),
     ("Felix Ward", "felix.ward@redoakfoods.example", "555-0122", "Buyer", 10, "lead"),
-    ("Grace Kim", "grace.kim@lumenretail.example", "555-0123", "Retail ops", 11, "qualified"),
-    ("Hugo Silva", "hugo.silva@lumenretail.example", "555-0124", "Store lead", 11, "lead"),
+    (
+        "Grace Kim",
+        "grace.kim@lumenretail.example",
+        "555-0123",
+        "Retail ops",
+        11,
+        "qualified",
+    ),
+    (
+        "Hugo Silva",
+        "hugo.silva@lumenretail.example",
+        "555-0124",
+        "Store lead",
+        11,
+        "lead",
+    ),
     ("Dana Brooks", "dana.brooks@northline.example", "555-0125", "Finance", 0, "lead"),
-    ("Yara Nilsen", "yara.nilsen@harborandpine.example", "555-0126", "Marketing", 1, "qualified"),
-    ("Colin Hart", "colin.hart@atlasfreight.example", "555-0127", "Fleet lead", 6, "lead"),
+    (
+        "Yara Nilsen",
+        "yara.nilsen@harborandpine.example",
+        "555-0126",
+        "Marketing",
+        1,
+        "qualified",
+    ),
+    (
+        "Colin Hart",
+        "colin.hart@atlasfreight.example",
+        "555-0127",
+        "Fleet lead",
+        6,
+        "lead",
+    ),
     ("Mei Tan", "mei.tan@helioenergy.example", "555-0128", "Engineer", 7, "customer"),
-    ("Oscar Reed", "oscar.reed@oakandiron.example", "555-0129", "Safety", 4, "qualified"),
+    (
+        "Oscar Reed",
+        "oscar.reed@oakandiron.example",
+        "555-0129",
+        "Safety",
+        4,
+        "qualified",
+    ),
     ("Lara Quinn", "lara.quinn@cedarmutual.example", "555-0130", "Analyst", 5, "lead"),
 ]
 
 
 def _dt(day: date, hour: int, minute: int = 0) -> datetime:
     local = datetime(day.year, day.month, day.day, hour, minute).astimezone()
-    return local.astimezone(timezone.utc).replace(tzinfo=None)
+    return local.astimezone(UTC).replace(tzinfo=None)
 
 
 def build(on: date | None = None) -> dict:
@@ -210,7 +373,7 @@ def load(on: date | None = None) -> None:
                     updated_at=now,
                 )
             )
-            org_ids.append(result.inserted_primary_key[0])
+            org_ids.append(db._inserted_id(result))
         contact_ids = []
         for name, email, phone, title, org_index, status in data["contacts"]:
             result = conn.execute(
@@ -225,10 +388,19 @@ def load(on: date | None = None) -> None:
                     updated_at=now,
                 )
             )
-            contact_ids.append(result.inserted_primary_key[0])
+            contact_ids.append(db._inserted_id(result))
         deal_ids = []
         on_day = data["on"]
-        for name, org_index, contact_index, stage, value, probability, offset, position in data["deals"]:
+        for (
+            name,
+            org_index,
+            contact_index,
+            stage,
+            value,
+            probability,
+            offset,
+            position,
+        ) in data["deals"]:
             result = conn.execute(
                 insert(db.deals).values(
                     name=name,
@@ -243,14 +415,18 @@ def load(on: date | None = None) -> None:
                     updated_at=now,
                 )
             )
-            deal_ids.append(result.inserted_primary_key[0])
+            deal_ids.append(db._inserted_id(result))
         for item in data["activities"]:
             conn.execute(
                 insert(db.activities).values(
                     type=item["type"],
                     description=item["description"],
-                    contact_id=None if item["contact_id"] is None else contact_ids[item["contact_id"]],
-                    deal_id=None if item["deal_id"] is None else deal_ids[item["deal_id"]],
+                    contact_id=None
+                    if item["contact_id"] is None
+                    else contact_ids[item["contact_id"]],
+                    deal_id=None
+                    if item["deal_id"] is None
+                    else deal_ids[item["deal_id"]],
                     happened_at=item["happened_at"],
                     follow_up_date=item["follow_up_date"],
                     done=item["done"],

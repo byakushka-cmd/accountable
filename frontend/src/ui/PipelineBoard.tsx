@@ -12,7 +12,7 @@ import {
   type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { money } from "../lib/format";
 import { containerOf, findCard, isStageId, placeOver } from "../lib/pipeline";
 import type { Deal, PipelineBoard as Board, Stage } from "../lib/types";
@@ -40,27 +40,27 @@ const collisionDetection: CollisionDetection = (args) => {
 };
 
 export function PipelineBoard({ board, onMove, onAdd, onOpen }: Props) {
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+  );
   const [draft, setDraft] = useState(board);
   const [activeId, setActiveId] = useState<string | null>(null);
   const dragged = useRef(false);
   const draftRef = useRef(board);
+  const shown = activeId ? draft : board;
 
   function updateDraft(next: Board) {
     draftRef.current = next;
     setDraft(next);
   }
 
-  useEffect(() => {
-    if (!activeId) {
-      updateDraft(board);
-    }
-  }, [board, activeId]);
-
-  const activeDeal = activeId ? findCard(draft, activeId)?.card ?? null : null;
+  const activeDeal = activeId
+    ? (findCard(shown, activeId)?.card ?? null)
+    : null;
 
   function onDragStart(event: DragStartEvent) {
     dragged.current = true;
+    updateDraft(board);
     setActiveId(String(event.active.id));
   }
 
@@ -95,7 +95,11 @@ export function PipelineBoard({ board, onMove, onAdd, onOpen }: Props) {
       return;
     }
     const original = findCard(board, currentId);
-    if (original && original.column.stage === placed.column.stage && original.index === placed.index) {
+    if (
+      original &&
+      original.column.stage === placed.column.stage &&
+      original.index === placed.index
+    ) {
       updateDraft(board);
       return;
     }
@@ -115,16 +119,18 @@ export function PipelineBoard({ board, onMove, onAdd, onOpen }: Props) {
       <div className="board-top">
         <div>
           <h1>Pipeline</h1>
-          <p className="muted">Won and Lost show this quarter. Earlier closed deals stay in Deals.</p>
+          <p className="muted">
+            Won and Lost show this quarter. Earlier closed deals stay in Deals.
+          </p>
         </div>
         <div className="open-sum">
           <div className="figure">
             <div className="label">Open value</div>
-            <div className="value">{money(draft.open_value)}</div>
+            <div className="value">{money(shown.open_value)}</div>
           </div>
           <div className="figure">
             <div className="label">Expected revenue</div>
-            <div className="value">{money(draft.expected_revenue)}</div>
+            <div className="value">{money(shown.expected_revenue)}</div>
           </div>
         </div>
       </div>
@@ -137,7 +143,7 @@ export function PipelineBoard({ board, onMove, onAdd, onOpen }: Props) {
         onDragCancel={onDragCancel}
       >
         <div className="board">
-          {draft.columns.map((column) => (
+          {shown.columns.map((column) => (
             <PipelineColumn
               key={column.stage}
               column={column}
@@ -152,7 +158,13 @@ export function PipelineBoard({ board, onMove, onAdd, onOpen }: Props) {
         </div>
         <DragOverlay dropAnimation={{ duration: 160, easing: "ease" }}>
           {activeDeal ? (
-            <article className={activeDeal.late ? "card card-late card-overlay" : "card card-overlay"}>
+            <article
+              className={
+                activeDeal.late
+                  ? "card card-late card-overlay"
+                  : "card card-overlay"
+              }
+            >
               <DealCardView deal={activeDeal} />
             </article>
           ) : null}

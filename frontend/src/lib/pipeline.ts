@@ -38,7 +38,9 @@ function withStage(card: Deal, stage: Stage): Deal {
   if (card.stage === stage) {
     return card;
   }
-  const probability = card.set_by_hand ? card.probability : STAGE_PROBABILITY[stage];
+  const probability = card.set_by_hand
+    ? card.probability
+    : STAGE_PROBABILITY[stage];
   const open = OPEN_STAGES.includes(stage);
   return {
     ...card,
@@ -56,7 +58,10 @@ function refreshColumn(column: PipelineColumn): PipelineColumn {
     count: column.cards.length,
     value: column.cards.reduce((sum, card) => sum + card.value, 0),
     expected_revenue: halfUpPercent(
-      column.cards.reduce((sum, card) => sum + card.value * card.probability, 0),
+      column.cards.reduce(
+        (sum, card) => sum + card.value * card.probability,
+        0,
+      ),
     ),
     cards: column.cards.map((card, position) => ({ ...card, position })),
   };
@@ -78,7 +83,12 @@ export function refreshBoard(board: PipelineBoard): PipelineBoard {
   };
 }
 
-export function moveDeal(board: PipelineBoard, dealId: number, stage: Stage, position: number): PipelineBoard {
+export function moveDeal(
+  board: PipelineBoard,
+  dealId: number,
+  stage: Stage,
+  position: number,
+): PipelineBoard {
   const found = findCard(board, String(dealId));
   if (!found) {
     return board;
@@ -100,7 +110,11 @@ export function moveDeal(board: PipelineBoard, dealId: number, stage: Stage, pos
   return refreshBoard({ ...board, columns });
 }
 
-export function placeOver(board: PipelineBoard, activeId: string, overId: string): PipelineBoard {
+export function placeOver(
+  board: PipelineBoard,
+  activeId: string,
+  overId: string,
+): PipelineBoard {
   const from = findCard(board, activeId);
   const stage = containerOf(board, overId);
   if (!from || !stage) {
@@ -119,6 +133,8 @@ export function placeOver(board: PipelineBoard, activeId: string, overId: string
     );
     return refreshBoard({ ...board, columns });
   }
-  const position = overCard ? overCard.index : board.columns.find((column) => column.stage === stage)!.cards.length;
+  const position = overCard
+    ? overCard.index
+    : board.columns.find((column) => column.stage === stage)!.cards.length;
   return moveDeal(board, from.card.id, stage, position);
 }

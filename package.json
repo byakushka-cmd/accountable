@@ -12,10 +12,19 @@
     "test": "npm run test:backend && npm run test:frontend && npm run test:e2e",
     "test:backend": "uv run pytest",
     "test:frontend": "npm run test --workspace frontend",
-    "test:e2e": "playwright test -c e2e/playwright.config.ts"
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "test:coverage": "uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=80 && npm run test:coverage --workspace frontend",
+    "format": "prettier --write frontend && uv run ruff format backend",
+    "check:secrets": "gitleaks detect --source . --redact && gitleaks detect --no-git --source . --redact",
+    "check:lint": "prettier --check frontend && npm run lint --workspace frontend && uv run ruff format --check backend && uv run ruff check backend",
+    "check:types": "npm run typecheck --workspace frontend && uv run ty check backend",
+    "check:quick": "npm run check:secrets && npm run check:lint && npm run check:types && npm run test:coverage",
+    "check": "npm run check:quick && npm run test:e2e"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
-    "concurrently": "^10.1.0"
+    "@typescript/native": "npm:typescript@~7.1.2",
+    "concurrently": "^10.1.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

@@ -1,5 +1,6 @@
 export type Status = "lead" | "qualified" | "customer";
-export type Stage = "new" | "qualified" | "proposal" | "negotiation" | "won" | "lost";
+export type Stage =
+  "new" | "qualified" | "proposal" | "negotiation" | "won" | "lost";
 export type ActivityType = "note" | "call" | "email";
 
 export type Organization = {
@@ -111,7 +112,13 @@ export type DashboardData = {
   months: string[];
   revenue_by_month: number[];
   deals_won_by_month: number[];
-  funnel: { stage: Stage; label: string; value: number; count: number; expected_revenue: number }[];
+  funnel: {
+    stage: Stage;
+    label: string;
+    value: number;
+    count: number;
+    expected_revenue: number;
+  }[];
   recent: { kind: string; id: number; at: string; text: string }[];
   overdue: FollowUp[];
   coming_up: FollowUp[];

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../api";
 
 export function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {
@@ -6,11 +6,16 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {
   const [error, setError] = useState<string | null>(null);
   const [unreachable, setUnreachable] = useState(false);
   const [loading, setLoading] = useState(true);
+  const loaderRef = useRef(loader);
+  const depsKey = JSON.stringify(deps);
+
+  useEffect(() => {
+    loaderRef.current = loader;
+  });
 
   const reload = useCallback(async () => {
-    setLoading(true);
     try {
-      const next = await loader();
+      const next = await loaderRef.current();
       setData(next);
       setError(null);
       setUnreachable(false);
@@ -26,11 +31,11 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {
     } finally {
       setLoading(false);
     }
-  }, deps);
+  }, []);
 
   useEffect(() => {
     void reload();
-  }, [reload]);
+  }, [reload, depsKey]);
 
   return { data, error, unreachable, loading, reload, setData };
 }

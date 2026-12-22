@@ -14,8 +14,8 @@ export function ConfirmDelete({ preview, kind, onCancel, onConfirm }: Props) {
       <Dialog title={`Cannot delete ${preview.record.name}`} onClose={onCancel}>
         <p>
           {preview.record.name} is the main contact on{" "}
-          {preview.blocking_deals.map((deal) => deal.name).join(", ")}. Give those deals another
-          main contact, or delete them, first.
+          {preview.blocking_deals.map((deal) => deal.name).join(", ")}. Give
+          those deals another main contact, or delete them, first.
         </p>
         <div className="dialog-actions">
           <button className="btn" type="button" onClick={onCancel}>
@@ -34,9 +34,7 @@ export function ConfirmDelete({ preview, kind, onCancel, onConfirm }: Props) {
 
   return (
     <Dialog title={`Delete ${kind}`} onClose={onCancel}>
-      <p>
-        Delete {preview.record.name}? This cannot be undone.
-      </p>
+      <p>Delete {preview.record.name}? This cannot be undone.</p>
       {lines.length ? (
         <ul>
           {lines.map((line) => (

@@ -69,7 +69,9 @@ export function DataTable<T extends { id: number }>({
         accessorFn: (row: T) => column.value(row) ?? "",
         header: column.header,
         cell: (info: { row: { original: T } }) =>
-          column.render ? column.render(info.row.original) : String(column.value(info.row.original) ?? ""),
+          column.render
+            ? column.render(info.row.original)
+            : String(column.value(info.row.original) ?? ""),
       })),
     [columns],
   );
@@ -100,7 +102,11 @@ export function DataTable<T extends { id: number }>({
         </button>
       </div>
       {rows.length === 0 ? (
-        <EmptyState message={emptyMessage} actionLabel={addLabel} onAction={onAdd} />
+        <EmptyState
+          message={emptyMessage}
+          actionLabel={addLabel}
+          onAction={onAdd}
+        />
       ) : visible.length === 0 ? (
         <EmptyState message={`No matches for "${search}".`} />
       ) : (
@@ -109,8 +115,13 @@ export function DataTable<T extends { id: number }>({
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id}>
                 {group.headers.map((header) => (
-                  <th key={header.id} onClick={header.column.getToggleSortingHandler()}>
-                    {header.isPlaceholder ? null : <table.FlexRender header={header} />}
+                  <th
+                    key={header.id}
+                    onClick={header.column.getToggleSortingHandler()}
+                  >
+                    {header.isPlaceholder ? null : (
+                      <table.FlexRender header={header} />
+                    )}
                     {header.column.getIsSorted() === "asc" ? " ↑" : null}
                     {header.column.getIsSorted() === "desc" ? " ↓" : null}
                   </th>

@@ -10,9 +10,21 @@ type Props = {
   onToggleDone: (item: TimelineItem) => void;
 };
 
-export function Timeline({ items, onAdd, onEdit, onDelete, onToggleDone }: Props) {
+export function Timeline({
+  items,
+  onAdd,
+  onEdit,
+  onDelete,
+  onToggleDone,
+}: Props) {
   if (!items.length) {
-    return <EmptyState message="No activity yet." actionLabel="Log activity" onAction={onAdd} />;
+    return (
+      <EmptyState
+        message="No activity yet."
+        actionLabel="Log activity"
+        onAction={onAdd}
+      />
+    );
   }
   return (
     <div className="timeline">
@@ -44,10 +56,18 @@ export function Timeline({ items, onAdd, onEdit, onDelete, onToggleDone }: Props
                 </label>
               ) : null}
               <div className="toolbar">
-                <button className="btn" type="button" onClick={() => onEdit(item)}>
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={() => onEdit(item)}
+                >
                   Edit
                 </button>
-                <button className="btn" type="button" onClick={() => onDelete(item)}>
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={() => onDelete(item)}
+                >
                   Delete
                 </button>
               </div>

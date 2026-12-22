@@ -1,0 +1,8 @@
+title = "Accountable"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Allow the git-ignored local .env"
+paths = ['''(^|/)\.env$''']

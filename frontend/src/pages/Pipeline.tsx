@@ -3,7 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useLoad } from "../lib/load";
 import { moveDeal } from "../lib/pipeline";
-import type { Contact, Deal, Meta, Organization, PipelineBoard as Board, Stage } from "../lib/types";
+import type {
+  Contact,
+  Deal,
+  Meta,
+  Organization,
+  PipelineBoard as Board,
+  Stage,
+} from "../lib/types";
 import { DealForm } from "../ui/DealForm";
 import { NoServer } from "../ui/NoServer";
 import { PipelineBoard } from "../ui/PipelineBoard";
@@ -17,7 +24,12 @@ export function Pipeline() {
   const [adding, setAdding] = useState<Stage | null>(null);
 
   if (boardLoad.unreachable) return <NoServer />;
-  if (!boardLoad.data || !orgsLoad.data || !contactsLoad.data || !metaLoad.data) {
+  if (
+    !boardLoad.data ||
+    !orgsLoad.data ||
+    !contactsLoad.data ||
+    !metaLoad.data
+  ) {
     return <p className="muted">Loading pipeline.</p>;
   }
 

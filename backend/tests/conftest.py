@@ -1,4 +1,4 @@
-import os
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -9,7 +9,7 @@ from app.main import create_app
 
 
 @pytest.fixture
-def db_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+def db_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     path = tmp_path / "accountable-test.db"
     monkeypatch.setenv("ACCOUNTABLE_DB", str(path))
     db.reset_engine()
@@ -18,7 +18,7 @@ def db_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture
-def client(db_file: Path) -> TestClient:
+def client(db_file: Path) -> Iterator[TestClient]:
     application = create_app()
     with TestClient(application) as test_client:
         yield test_client

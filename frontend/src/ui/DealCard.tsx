@@ -20,22 +20,37 @@ export function DealCardView({ deal }: { deal: Deal }) {
         <span className="right">{percent(deal.probability)}</span>
       </div>
       <div className="late-label">
-        {deal.late ? `Late ${deal.days_late} days` : deal.set_by_hand ? "Set by hand" : ""}
+        {deal.late
+          ? `Late ${deal.days_late} days`
+          : deal.set_by_hand
+            ? "Set by hand"
+            : ""}
       </div>
     </>
   );
 }
 
 export function DealCard({ deal, onOpen }: Props) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
     id: String(deal.id),
     data: { stage: deal.stage },
   });
 
   return (
-    <article
+    <button
+      type="button"
       ref={setNodeRef}
-      className={[deal.late ? "card card-late" : "card", isDragging ? "card-dragging" : ""]
+      className={[
+        deal.late ? "card card-late" : "card",
+        isDragging ? "card-dragging" : "",
+      ]
         .filter(Boolean)
         .join(" ")}
       style={{
@@ -52,6 +67,6 @@ export function DealCard({ deal, onOpen }: Props) {
       }}
     >
       <DealCardView deal={deal} />
-    </article>
+    </button>
   );
 }

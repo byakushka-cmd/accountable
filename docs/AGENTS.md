@@ -18,3 +18,5 @@ Update `docs/STATUS.md` when you finish a piece of work
 ## Tests
 
 `npm test` runs every unit and end-to-end test: pytest, Vitest, then Playwright. The command fails if any test fails.
+
+`npm run check` runs the repo checks and fails if any of them fails: Prettier and ESLint, ruff, complexity, tsc, ty, gitleaks, and the tests with unit coverage of at least 80%. `npm run check:quick` runs the same checks without the end-to-end tests. `npm run format` fixes formatting.

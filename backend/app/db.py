@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import (
@@ -25,11 +25,11 @@ from sqlalchemy import (
     event,
     func,
     insert,
+    inspect,
     or_,
     select,
     update,
 )
-from sqlalchemy import inspect
 from sqlalchemy.engine import Engine
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -102,7 +102,9 @@ deals = Table(
     Column("position", Integer, nullable=False),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
-    CheckConstraint("stage in ('new', 'qualified', 'proposal', 'negotiation', 'won', 'lost')"),
+    CheckConstraint(
+        "stage in ('new', 'qualified', 'proposal', 'negotiation', 'won', 'lost')"
+    ),
     CheckConstraint("value >= 0"),
     CheckConstraint("probability >= 0 and probability <= 100"),
 )
@@ -157,8 +159,15 @@ def today() -> date:
     return date.today()
 
 
+def _inserted_id(result) -> int:
+    key = result.inserted_primary_key
+    if key is None or key[0] is None:
+        raise RuntimeError("Insert did not return an id")
+    return int(key[0])
+
+
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def db_path() -> Path:
@@ -176,7 +185,9 @@ def is_app_database(path: Path | None = None) -> bool:
 def get_engine() -> Engine:
     global _engine, _engine_path
     path = db_path()
-    key = str(path.resolve()) if path.parent.exists() or path.is_absolute() else str(path)
+    key = (
+        str(path.resolve()) if path.parent.exists() or path.is_absolute() else str(path)
+    )
     path.parent.mkdir(parents=True, exist_ok=True)
     key = str(path.resolve())
     if _engine is None or _engine_path != key:
@@ -311,7 +322,7 @@ def _parse_datetime(value, field: str) -> datetime:
         raise FieldError({field: "Enter a date and time"}) from exc
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=datetime.now().astimezone().tzinfo)
-    return parsed.astimezone(timezone.utc).replace(tzinfo=None)
+    return parsed.astimezone(UTC).replace(tzinfo=None)
 
 
 def _iso_date(value: date | None) -> str | None:
@@ -345,7 +356,9 @@ def _contact_out(row, organization_name: str | None = None) -> dict:
     return data
 
 
-def _deal_out(row, organization_name: str | None = None, contact_name: str | None = None) -> dict:
+def _deal_out(
+    row, organization_name: str | None = None, contact_name: str | None = None
+) -> dict:
     data = _row(row)
     close = data["close_date"]
     if isinstance(close, str):
@@ -382,14 +395,22 @@ def _activity_out(row) -> dict:
 
 
 def _get_org(conn, org_id: int):
-    row = conn.execute(select(organizations).where(organizations.c.id == org_id)).mappings().first()
+    row = (
+        conn.execute(select(organizations).where(organizations.c.id == org_id))
+        .mappings()
+        .first()
+    )
     if not row:
         raise NotFoundError("Organization not found")
     return row
 
 
 def _get_contact(conn, contact_id: int):
-    row = conn.execute(select(contacts).where(contacts.c.id == contact_id)).mappings().first()
+    row = (
+        conn.execute(select(contacts).where(contacts.c.id == contact_id))
+        .mappings()
+        .first()
+    )
     if not row:
         raise NotFoundError("Contact not found")
     return row
@@ -403,7 +424,11 @@ def _get_deal(conn, deal_id: int):
 
 
 def _get_activity(conn, activity_id: int):
-    row = conn.execute(select(activities).where(activities.c.id == activity_id)).mappings().first()
+    row = (
+        conn.execute(select(activities).where(activities.c.id == activity_id))
+        .mappings()
+        .first()
+    )
     if not row:
         raise NotFoundError("Activity not found")
     return row
@@ -411,7 +436,9 @@ def _get_activity(conn, activity_id: int):
 
 def _next_top_position(conn, stage: str) -> int:
     conn.execute(
-        update(deals).where(deals.c.stage == stage).values(position=deals.c.position + 1)
+        update(deals)
+        .where(deals.c.stage == stage)
+        .values(position=deals.c.position + 1)
     )
     return 0
 
@@ -423,12 +450,20 @@ def _renumber(conn, stage: str, ordered_ids: list[int]) -> None:
 
 def _stage_ids(conn, stage: str) -> list[int]:
     rows = conn.execute(
-        select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)
+        select(deals.c.id)
+        .where(deals.c.stage == stage)
+        .order_by(deals.c.position, deals.c.id)
     ).all()
     return [row[0] for row in rows]
 
 
-def change_stage(conn, deal_id: int, new_stage: str, probability: int | None = None, close_date: date | None = None) -> None:
+def change_stage(
+    conn,
+    deal_id: int,
+    new_stage: str,
+    probability: int | None = None,
+    close_date: date | None = None,
+) -> None:
     deal = _get_deal(conn, deal_id)
     if new_stage not in STAGES:
         raise FieldError({"stage": "Choose a stage"})
@@ -436,7 +471,9 @@ def change_stage(conn, deal_id: int, new_stage: str, probability: int | None = N
     values: dict = {"updated_at": now}
     if new_stage != deal["stage"]:
         values["stage"] = new_stage
-        values["probability"] = STAGE_PROBABILITY[new_stage] if probability is None else probability
+        values["probability"] = (
+            STAGE_PROBABILITY[new_stage] if probability is None else probability
+        )
         if new_stage in ("won", "lost"):
             existing_close = deal["close_date"]
             if isinstance(existing_close, str):
@@ -500,17 +537,32 @@ def _contact_belongs(conn, contact_id: int, organization_id: int) -> None:
 def list_organizations() -> list[dict]:
     engine = get_engine()
     with engine.connect() as conn:
-        orgs = conn.execute(select(organizations).order_by(organizations.c.name, organizations.c.id)).mappings().all()
+        orgs = (
+            conn.execute(
+                select(organizations).order_by(organizations.c.name, organizations.c.id)
+            )
+            .mappings()
+            .all()
+        )
         result = []
         for org in orgs:
             contact_count = conn.execute(
-                select(func.count()).select_from(contacts).where(contacts.c.organization_id == org["id"])
+                select(func.count())
+                .select_from(contacts)
+                .where(contacts.c.organization_id == org["id"])
             ).scalar_one()
-            open_deals = conn.execute(
-                select(deals).where(
-                    and_(deals.c.organization_id == org["id"], deals.c.stage.in_(OPEN_STAGES))
+            open_deals = (
+                conn.execute(
+                    select(deals).where(
+                        and_(
+                            deals.c.organization_id == org["id"],
+                            deals.c.stage.in_(OPEN_STAGES),
+                        )
+                    )
                 )
-            ).mappings().all()
+                .mappings()
+                .all()
+            )
             item = _org_out(org)
             item["contact_count"] = contact_count
             item["open_deal_count"] = len(open_deals)
@@ -523,15 +575,25 @@ def get_organization(org_id: int) -> dict:
     engine = get_engine()
     with engine.connect() as conn:
         org = _org_out(_get_org(conn, org_id))
-        org_contacts = conn.execute(
-            select(contacts).where(contacts.c.organization_id == org_id).order_by(contacts.c.name)
-        ).mappings().all()
-        org_deals = conn.execute(
-            select(deals, contacts.c.name.label("main_contact_name"))
-            .join(contacts, contacts.c.id == deals.c.main_contact_id)
-            .where(deals.c.organization_id == org_id)
-            .order_by(deals.c.close_date, deals.c.id)
-        ).mappings().all()
+        org_contacts = (
+            conn.execute(
+                select(contacts)
+                .where(contacts.c.organization_id == org_id)
+                .order_by(contacts.c.name)
+            )
+            .mappings()
+            .all()
+        )
+        org_deals = (
+            conn.execute(
+                select(deals, contacts.c.name.label("main_contact_name"))
+                .join(contacts, contacts.c.id == deals.c.main_contact_id)
+                .where(deals.c.organization_id == org_id)
+                .order_by(deals.c.close_date, deals.c.id)
+            )
+            .mappings()
+            .all()
+        )
         org["contacts"] = [_contact_out(row, org["name"]) for row in org_contacts]
         org["deals"] = [
             _deal_out(row, org["name"], row["main_contact_name"]) for row in org_deals
@@ -554,7 +616,7 @@ def create_organization(payload: dict) -> dict:
                 updated_at=now,
             )
         )
-        org_id = result.inserted_primary_key[0]
+        org_id = _inserted_id(result)
     return get_organization(org_id)
 
 
@@ -571,12 +633,16 @@ def update_organization(org_id: int, payload: dict) -> dict:
             values["industry"] = _trim(payload.get("industry"))
         if "notes" in payload:
             values["notes"] = _trim(payload.get("notes"))
-        conn.execute(update(organizations).where(organizations.c.id == org_id).values(**values))
+        conn.execute(
+            update(organizations).where(organizations.c.id == org_id).values(**values)
+        )
         _ = current
     return get_organization(org_id)
 
 
-def _activity_preview_for_links(conn, contact_ids: list[int], deal_ids: list[int]) -> list[dict]:
+def _activity_preview_for_links(
+    conn, contact_ids: list[int], deal_ids: list[int]
+) -> list[dict]:
     clauses = []
     if contact_ids:
         clauses.append(activities.c.contact_id.in_(contact_ids))
@@ -587,7 +653,9 @@ def _activity_preview_for_links(conn, contact_ids: list[int], deal_ids: list[int
     rows = conn.execute(select(activities).where(or_(*clauses))).mappings().all()
     going = []
     for row in rows:
-        remaining_contact = row["contact_id"] if row["contact_id"] not in contact_ids else None
+        remaining_contact = (
+            row["contact_id"] if row["contact_id"] not in contact_ids else None
+        )
         remaining_deal = row["deal_id"] if row["deal_id"] not in deal_ids else None
         if remaining_contact is None and remaining_deal is None:
             going.append(_activity_out(row))
@@ -598,24 +666,36 @@ def organization_delete_preview(org_id: int) -> dict:
     engine = get_engine()
     with engine.connect() as conn:
         org = _get_org(conn, org_id)
-        org_contacts = conn.execute(
-            select(contacts).where(contacts.c.organization_id == org_id)
-        ).mappings().all()
-        org_deals = conn.execute(select(deals).where(deals.c.organization_id == org_id)).mappings().all()
+        org_contacts = (
+            conn.execute(select(contacts).where(contacts.c.organization_id == org_id))
+            .mappings()
+            .all()
+        )
+        org_deals = (
+            conn.execute(select(deals).where(deals.c.organization_id == org_id))
+            .mappings()
+            .all()
+        )
         contact_ids = [row["id"] for row in org_contacts]
         deal_ids = [row["id"] for row in org_deals]
         gone_activities = _activity_preview_for_links(conn, contact_ids, deal_ids)
         return {
             "blocked": False,
             "record": {"id": org["id"], "name": org["name"]},
-            "contacts": [{"id": row["id"], "name": row["name"]} for row in org_contacts],
+            "contacts": [
+                {"id": row["id"], "name": row["name"]} for row in org_contacts
+            ],
             "deals": [{"id": row["id"], "name": row["name"]} for row in org_deals],
-            "activities": [{"id": row["id"], "name": row["description"]} for row in gone_activities],
+            "activities": [
+                {"id": row["id"], "name": row["description"]} for row in gone_activities
+            ],
             "blocking_deals": [],
         }
 
 
-def _unlink_activities(conn, contact_ids: list[int] | None = None, deal_ids: list[int] | None = None) -> None:
+def _unlink_activities(
+    conn, contact_ids: list[int] | None = None, deal_ids: list[int] | None = None
+) -> None:
     contact_ids = contact_ids or []
     deal_ids = deal_ids or []
     clauses = []
@@ -646,12 +726,16 @@ def delete_organization(org_id: int) -> None:
         org_contacts = conn.execute(
             select(contacts.c.id).where(contacts.c.organization_id == org_id)
         ).all()
-        org_deals = conn.execute(select(deals.c.id).where(deals.c.organization_id == org_id)).all()
+        org_deals = conn.execute(
+            select(deals.c.id).where(deals.c.organization_id == org_id)
+        ).all()
         contact_ids = [row[0] for row in org_contacts]
         deal_ids = [row[0] for row in org_deals]
         _unlink_activities(conn, contact_ids, deal_ids)
         if deal_ids:
-            conn.execute(delete(stage_changes).where(stage_changes.c.deal_id.in_(deal_ids)))
+            conn.execute(
+                delete(stage_changes).where(stage_changes.c.deal_id.in_(deal_ids))
+            )
             conn.execute(delete(deals).where(deals.c.id.in_(deal_ids)))
         if contact_ids:
             conn.execute(delete(contacts).where(contacts.c.id.in_(contact_ids)))
@@ -661,11 +745,15 @@ def delete_organization(org_id: int) -> None:
 def list_contacts() -> list[dict]:
     engine = get_engine()
     with engine.connect() as conn:
-        rows = conn.execute(
-            select(contacts, organizations.c.name.label("organization_name"))
-            .join(organizations, organizations.c.id == contacts.c.organization_id)
-            .order_by(contacts.c.name, contacts.c.id)
-        ).mappings().all()
+        rows = (
+            conn.execute(
+                select(contacts, organizations.c.name.label("organization_name"))
+                .join(organizations, organizations.c.id == contacts.c.organization_id)
+                .order_by(contacts.c.name, contacts.c.id)
+            )
+            .mappings()
+            .all()
+        )
         return [_contact_out(row, row["organization_name"]) for row in rows]
 
 
@@ -674,30 +762,35 @@ def _contact_timeline(conn, contact_id: int) -> list[dict]:
         row[0]
         for row in conn.execute(
             select(activities.c.deal_id).where(
-                and_(activities.c.contact_id == contact_id, activities.c.deal_id.is_not(None))
+                and_(
+                    activities.c.contact_id == contact_id,
+                    activities.c.deal_id.is_not(None),
+                )
             )
         ).all()
     ]
     main_deal_ids = [
         row[0]
-        for row in conn.execute(select(deals.c.id).where(deals.c.main_contact_id == contact_id)).all()
+        for row in conn.execute(
+            select(deals.c.id).where(deals.c.main_contact_id == contact_id)
+        ).all()
     ]
-    activity_rows = conn.execute(
-        select(activities).where(
-            or_(
-                activities.c.contact_id == contact_id,
-                activities.c.deal_id.in_(shared_deal_ids) if shared_deal_ids else False,
-            )
-        )
-    ).mappings().all()
+    link_match = activities.c.contact_id == contact_id
+    if shared_deal_ids:
+        link_match = or_(link_match, activities.c.deal_id.in_(shared_deal_ids))
+    activity_rows = conn.execute(select(activities).where(link_match)).mappings().all()
     stage_deal_ids = list({*shared_deal_ids, *main_deal_ids})
     change_rows = []
     if stage_deal_ids:
-        change_rows = conn.execute(
-            select(stage_changes, deals.c.name.label("deal_name"))
-            .join(deals, deals.c.id == stage_changes.c.deal_id)
-            .where(stage_changes.c.deal_id.in_(stage_deal_ids))
-        ).mappings().all()
+        change_rows = (
+            conn.execute(
+                select(stage_changes, deals.c.name.label("deal_name"))
+                .join(deals, deals.c.id == stage_changes.c.deal_id)
+                .where(stage_changes.c.deal_id.in_(stage_deal_ids))
+            )
+            .mappings()
+            .all()
+        )
     items = []
     seen_activities = set()
     for row in activity_rows:
@@ -735,14 +828,19 @@ def get_contact(contact_id: int) -> dict:
         org = _get_org(conn, contact["organization_id"])
         data = _contact_out(contact, org["name"])
         data["organization"] = _org_out(org)
-        deal_rows = conn.execute(
-            select(deals, organizations.c.name.label("organization_name"))
-            .join(organizations, organizations.c.id == deals.c.organization_id)
-            .where(deals.c.main_contact_id == contact_id)
-            .order_by(deals.c.close_date)
-        ).mappings().all()
+        deal_rows = (
+            conn.execute(
+                select(deals, organizations.c.name.label("organization_name"))
+                .join(organizations, organizations.c.id == deals.c.organization_id)
+                .where(deals.c.main_contact_id == contact_id)
+                .order_by(deals.c.close_date)
+            )
+            .mappings()
+            .all()
+        )
         data["deals"] = [
-            _deal_out(row, row["organization_name"], contact["name"]) for row in deal_rows
+            _deal_out(row, row["organization_name"], contact["name"])
+            for row in deal_rows
         ]
         data["timeline"] = _contact_timeline(conn, contact_id)
         return data
@@ -771,7 +869,7 @@ def create_contact(payload: dict) -> dict:
                 updated_at=now,
             )
         )
-        contact_id = result.inserted_primary_key[0]
+        contact_id = _inserted_id(result)
     return get_contact(contact_id)
 
 
@@ -789,13 +887,17 @@ def update_contact(contact_id: int, payload: dict) -> dict:
         if "job_title" in payload:
             values["job_title"] = _trim(payload.get("job_title"))
         if "status" in payload:
-            values["status"] = _validate_status(payload.get("status"), current["status"])
+            values["status"] = _validate_status(
+                payload.get("status"), current["status"]
+            )
         new_org = payload.get("organization_id", current["organization_id"])
         if new_org != current["organization_id"]:
             _get_org(conn, int(new_org))
-            owned = conn.execute(
-                select(deals).where(deals.c.main_contact_id == contact_id)
-            ).mappings().all()
+            owned = (
+                conn.execute(select(deals).where(deals.c.main_contact_id == contact_id))
+                .mappings()
+                .all()
+            )
             raw_replacements = payload.get("deal_main_contacts") or {}
             replacements: dict[int, int] = {}
             for key, value in raw_replacements.items():
@@ -815,12 +917,16 @@ def update_contact(contact_id: int, payload: dict) -> dict:
                 replacement_id = replacements[deal["id"]]
                 if replacement_id == contact_id:
                     raise FieldError(
-                        {"deal_main_contacts": "Choose a different main contact from the new organization"}
+                        {
+                            "deal_main_contacts": "Choose a different main contact from the new organization"
+                        }
                     )
                 replacement = _get_contact(conn, replacement_id)
                 if replacement["organization_id"] != int(new_org):
                     raise FieldError(
-                        {"deal_main_contacts": "Each new main contact must belong to the new organization"}
+                        {
+                            "deal_main_contacts": "Each new main contact must belong to the new organization"
+                        }
                     )
                 conn.execute(
                     update(deals)
@@ -831,7 +937,9 @@ def update_contact(contact_id: int, payload: dict) -> dict:
         elif "organization_id" in payload:
             _get_org(conn, int(new_org))
             values["organization_id"] = int(new_org)
-        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**values))
+        conn.execute(
+            update(contacts).where(contacts.c.id == contact_id).values(**values)
+        )
     return get_contact(contact_id)
 
 
@@ -839,17 +947,23 @@ def contact_delete_preview(contact_id: int) -> dict:
     engine = get_engine()
     with engine.connect() as conn:
         contact = _get_contact(conn, contact_id)
-        blocking = conn.execute(
-            select(deals).where(deals.c.main_contact_id == contact_id)
-        ).mappings().all()
+        blocking = (
+            conn.execute(select(deals).where(deals.c.main_contact_id == contact_id))
+            .mappings()
+            .all()
+        )
         gone_activities = _activity_preview_for_links(conn, [contact_id], [])
         return {
             "blocked": bool(blocking),
             "record": {"id": contact["id"], "name": contact["name"]},
             "contacts": [],
             "deals": [],
-            "activities": [{"id": row["id"], "name": row["description"]} for row in gone_activities],
-            "blocking_deals": [{"id": row["id"], "name": row["name"]} for row in blocking],
+            "activities": [
+                {"id": row["id"], "name": row["description"]} for row in gone_activities
+            ],
+            "blocking_deals": [
+                {"id": row["id"], "name": row["name"]} for row in blocking
+            ],
         }
 
 
@@ -870,28 +984,37 @@ def delete_contact(contact_id: int) -> None:
 def list_deals() -> list[dict]:
     engine = get_engine()
     with engine.connect() as conn:
-        rows = conn.execute(
-            select(
-                deals,
-                organizations.c.name.label("organization_name"),
-                contacts.c.name.label("main_contact_name"),
+        rows = (
+            conn.execute(
+                select(
+                    deals,
+                    organizations.c.name.label("organization_name"),
+                    contacts.c.name.label("main_contact_name"),
+                )
+                .join(organizations, organizations.c.id == deals.c.organization_id)
+                .join(contacts, contacts.c.id == deals.c.main_contact_id)
+                .order_by(deals.c.close_date, deals.c.id)
             )
-            .join(organizations, organizations.c.id == deals.c.organization_id)
-            .join(contacts, contacts.c.id == deals.c.main_contact_id)
-            .order_by(deals.c.close_date, deals.c.id)
-        ).mappings().all()
+            .mappings()
+            .all()
+        )
         return [
-            _deal_out(row, row["organization_name"], row["main_contact_name"]) for row in rows
+            _deal_out(row, row["organization_name"], row["main_contact_name"])
+            for row in rows
         ]
 
 
 def _deal_timeline(conn, deal_id: int) -> list[dict]:
-    activity_rows = conn.execute(
-        select(activities).where(activities.c.deal_id == deal_id)
-    ).mappings().all()
-    change_rows = conn.execute(
-        select(stage_changes).where(stage_changes.c.deal_id == deal_id)
-    ).mappings().all()
+    activity_rows = (
+        conn.execute(select(activities).where(activities.c.deal_id == deal_id))
+        .mappings()
+        .all()
+    )
+    change_rows = (
+        conn.execute(select(stage_changes).where(stage_changes.c.deal_id == deal_id))
+        .mappings()
+        .all()
+    )
     deal = _get_deal(conn, deal_id)
     items = []
     for row in activity_rows:
@@ -934,10 +1057,18 @@ def get_deal(deal_id: int) -> dict:
 
 def _deal_fields(conn, payload: dict, current: dict | None = None) -> dict:
     creating = current is None
-    name = _require_name(payload.get("name") if creating or "name" in payload else current["name"])
-    org_id = payload.get("organization_id") if creating or "organization_id" in payload else current["organization_id"]
+    name = _require_name(
+        payload.get("name") if creating or "name" in payload else current["name"]
+    )
+    org_id = (
+        payload.get("organization_id")
+        if creating or "organization_id" in payload
+        else current["organization_id"]
+    )
     contact_id = (
-        payload.get("main_contact_id") if creating or "main_contact_id" in payload else current["main_contact_id"]
+        payload.get("main_contact_id")
+        if creating or "main_contact_id" in payload
+        else current["main_contact_id"]
     )
     if not org_id:
         raise FieldError({"organization_id": "Choose an organization"})
@@ -956,24 +1087,36 @@ def _deal_fields(conn, payload: dict, current: dict | None = None) -> dict:
         payload.get("stage") if creating or "stage" in payload else current["stage"]
     )
     if creating or "value" in payload:
-        if payload.get("value") is None or payload.get("value") == "":
+        raw_value = payload.get("value")
+        if raw_value is None or raw_value == "":
             raise FieldError({"value": "Enter a value"})
         try:
-            value = int(payload.get("value"))
+            value = int(raw_value)
         except (TypeError, ValueError) as exc:
             raise FieldError({"value": "Enter a whole number of dollars"}) from exc
         if value < 0:
             raise FieldError({"value": "Value cannot be negative"})
     else:
         value = current["value"]
-    close_raw = payload.get("close_date") if creating or "close_date" in payload else current["close_date"]
+    close_raw = (
+        payload.get("close_date")
+        if creating or "close_date" in payload
+        else current["close_date"]
+    )
     close = _parse_date(close_raw, "close_date")
     probability = None
-    if "probability" in payload and payload.get("probability") is not None and payload.get("probability") != "":
+    raw_probability = payload.get("probability")
+    if (
+        "probability" in payload
+        and raw_probability is not None
+        and raw_probability != ""
+    ):
         try:
-            probability = int(payload.get("probability"))
+            probability = int(raw_probability)
         except (TypeError, ValueError) as exc:
-            raise FieldError({"probability": "Enter a probability from 0 to 100"}) from exc
+            raise FieldError(
+                {"probability": "Enter a probability from 0 to 100"}
+            ) from exc
         if probability < 0 or probability > 100:
             raise FieldError({"probability": "Enter a probability from 0 to 100"})
     elif creating:
@@ -1009,7 +1152,7 @@ def create_deal(payload: dict) -> dict:
                 updated_at=now,
             )
         )
-        deal_id = result.inserted_primary_key[0]
+        deal_id = _inserted_id(result)
     return get_deal(deal_id)
 
 
@@ -1042,7 +1185,7 @@ def update_deal(deal_id: int, payload: dict) -> dict:
     return get_deal(deal_id)
 
 
-def move_deal(deal_id: int, stage: str, position: int) -> dict:
+def move_deal(deal_id: int, stage: str | None, position: int) -> dict:
     if stage not in STAGES:
         raise FieldError({"stage": "Choose a stage"})
     engine = get_engine()
@@ -1057,14 +1200,22 @@ def move_deal(deal_id: int, stage: str, position: int) -> dict:
         visible_ids.insert(index, deal_id)
         hidden = [item for item in _stage_ids(conn, stage) if item not in visible_ids]
         _renumber(conn, stage, visible_ids + hidden)
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(updated_at=utcnow()))
+        conn.execute(
+            update(deals).where(deals.c.id == deal_id).values(updated_at=utcnow())
+        )
     return get_deal(deal_id)
 
 
 def _visible_stage_ids(conn, stage: str) -> list[int]:
-    rows = conn.execute(
-        select(deals).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)
-    ).mappings().all()
+    rows = (
+        conn.execute(
+            select(deals)
+            .where(deals.c.stage == stage)
+            .order_by(deals.c.position, deals.c.id)
+        )
+        .mappings()
+        .all()
+    )
     if stage not in ("won", "lost"):
         return [row["id"] for row in rows]
     start, end = quarter_bounds()
@@ -1083,15 +1234,21 @@ def deal_delete_preview(deal_id: int) -> dict:
     with engine.connect() as conn:
         deal = _get_deal(conn, deal_id)
         gone_activities = _activity_preview_for_links(conn, [], [deal_id])
-        changes = conn.execute(
-            select(stage_changes).where(stage_changes.c.deal_id == deal_id)
-        ).mappings().all()
+        changes = (
+            conn.execute(
+                select(stage_changes).where(stage_changes.c.deal_id == deal_id)
+            )
+            .mappings()
+            .all()
+        )
         return {
             "blocked": False,
             "record": {"id": deal["id"], "name": deal["name"]},
             "contacts": [],
             "deals": [],
-            "activities": [{"id": row["id"], "name": row["description"]} for row in gone_activities],
+            "activities": [
+                {"id": row["id"], "name": row["description"]} for row in gone_activities
+            ],
             "stage_changes": len(changes),
             "blocking_deals": [],
         }
@@ -1108,7 +1265,9 @@ def delete_deal(deal_id: int) -> None:
         _renumber(conn, deal["stage"], remaining)
 
 
-def _validate_activity_links(conn, contact_id, deal_id) -> tuple[int | None, int | None]:
+def _validate_activity_links(
+    conn, contact_id, deal_id
+) -> tuple[int | None, int | None]:
     contact_id = int(contact_id) if contact_id else None
     deal_id = int(deal_id) if deal_id else None
     if contact_id is None and deal_id is None:
@@ -1125,7 +1284,9 @@ def create_activity(payload: dict) -> dict:
     if not description:
         raise FieldError({"description": "Enter a description"})
     activity_type = _validate_type(payload.get("type"))
-    happened = _parse_datetime(payload.get("happened_at") or utcnow().isoformat(), "happened_at")
+    happened = _parse_datetime(
+        payload.get("happened_at") or utcnow().isoformat(), "happened_at"
+    )
     follow = payload.get("follow_up_date")
     follow_date = _parse_date(follow, "follow_up_date") if follow else None
     done = bool(payload.get("done")) if follow_date else False
@@ -1150,7 +1311,7 @@ def create_activity(payload: dict) -> dict:
                 updated_at=now,
             )
         )
-        activity_id = result.inserted_primary_key[0]
+        activity_id = _inserted_id(result)
         return _activity_out(_get_activity(conn, activity_id))
 
 
@@ -1166,25 +1327,35 @@ def update_activity(activity_id: int, payload: dict) -> dict:
             if not description:
                 raise FieldError({"description": "Enter a description"})
             values["description"] = description
-        contact_id = payload["contact_id"] if "contact_id" in payload else current["contact_id"]
+        contact_id = (
+            payload["contact_id"] if "contact_id" in payload else current["contact_id"]
+        )
         deal_id = payload["deal_id"] if "deal_id" in payload else current["deal_id"]
         contact_id, deal_id = _validate_activity_links(conn, contact_id, deal_id)
         values["contact_id"] = contact_id
         values["deal_id"] = deal_id
         if "happened_at" in payload:
-            values["happened_at"] = _parse_datetime(payload.get("happened_at"), "happened_at")
+            values["happened_at"] = _parse_datetime(
+                payload.get("happened_at"), "happened_at"
+            )
         follow = current["follow_up_date"]
         if "follow_up_date" in payload:
             follow = payload.get("follow_up_date")
-            values["follow_up_date"] = _parse_date(follow, "follow_up_date") if follow else None
+            values["follow_up_date"] = (
+                _parse_date(follow, "follow_up_date") if follow else None
+            )
             follow = values["follow_up_date"]
         if "done" in payload:
             if payload.get("done") and not follow:
-                raise FieldError({"done": "A follow-up date is needed to mark this done"})
+                raise FieldError(
+                    {"done": "A follow-up date is needed to mark this done"}
+                )
             values["done"] = bool(payload.get("done")) if follow else False
         elif not follow:
             values["done"] = False
-        conn.execute(update(activities).where(activities.c.id == activity_id).values(**values))
+        conn.execute(
+            update(activities).where(activities.c.id == activity_id).values(**values)
+        )
         return _activity_out(_get_activity(conn, activity_id))
 
 
@@ -1200,16 +1371,20 @@ def pipeline() -> dict:
     on = today()
     start, end = quarter_bounds(on)
     with engine.connect() as conn:
-        rows = conn.execute(
-            select(
-                deals,
-                organizations.c.name.label("organization_name"),
-                contacts.c.name.label("main_contact_name"),
+        rows = (
+            conn.execute(
+                select(
+                    deals,
+                    organizations.c.name.label("organization_name"),
+                    contacts.c.name.label("main_contact_name"),
+                )
+                .join(organizations, organizations.c.id == deals.c.organization_id)
+                .join(contacts, contacts.c.id == deals.c.main_contact_id)
+                .order_by(deals.c.position, deals.c.id)
             )
-            .join(organizations, organizations.c.id == deals.c.organization_id)
-            .join(contacts, contacts.c.id == deals.c.main_contact_id)
-            .order_by(deals.c.position, deals.c.id)
-        ).mappings().all()
+            .mappings()
+            .all()
+        )
     columns = []
     open_rows = []
     for stage in STAGES:
@@ -1222,9 +1397,13 @@ def pipeline() -> dict:
                 close = date.fromisoformat(close)
             if stage in ("won", "lost") and not (start <= close <= end):
                 continue
-            cards.append(_deal_out(row, row["organization_name"], row["main_contact_name"]))
+            cards.append(
+                _deal_out(row, row["organization_name"], row["main_contact_name"])
+            )
         value = sum(card["value"] for card in cards)
-        expected = expected_revenue_total([(card["value"], card["probability"]) for card in cards])
+        expected = expected_revenue_total(
+            [(card["value"], card["probability"]) for card in cards]
+        )
         columns.append(
             {
                 "stage": stage,
@@ -1265,19 +1444,28 @@ def dashboard() -> dict:
     engine = get_engine()
     on = today()
     months = month_keys(on)
-    month_index = {month_label(year, month): i for i, (year, month) in enumerate(months)}
+    month_index = {
+        month_label(year, month): i for i, (year, month) in enumerate(months)
+    }
     won_counts = [0] * 12
     won_revenue = [0] * 12
     with engine.connect() as conn:
         deal_rows = conn.execute(select(deals)).mappings().all()
         activity_rows = conn.execute(select(activities)).mappings().all()
-        change_rows = conn.execute(
-            select(stage_changes, deals.c.name.label("deal_name"))
-            .join(deals, deals.c.id == stage_changes.c.deal_id)
-        ).mappings().all()
+        change_rows = (
+            conn.execute(
+                select(stage_changes, deals.c.name.label("deal_name")).join(
+                    deals, deals.c.id == stage_changes.c.deal_id
+                )
+            )
+            .mappings()
+            .all()
+        )
         contact_names = {
             row["id"]: row["name"]
-            for row in conn.execute(select(contacts.c.id, contacts.c.name)).mappings().all()
+            for row in conn.execute(select(contacts.c.id, contacts.c.name))
+            .mappings()
+            .all()
         }
         deal_names = {row["id"]: row["name"] for row in deal_rows}
 
@@ -1376,7 +1564,11 @@ def meta() -> dict:
     return {
         "today": today().isoformat(),
         "stages": [
-            {"key": stage, "label": STAGE_LABELS[stage], "probability": STAGE_PROBABILITY[stage]}
+            {
+                "key": stage,
+                "label": STAGE_LABELS[stage],
+                "probability": STAGE_PROBABILITY[stage],
+            }
             for stage in STAGES
         ],
     }
@@ -1386,8 +1578,14 @@ def counts() -> dict[str, int]:
     engine = get_engine()
     with engine.connect() as conn:
         return {
-            "organizations": conn.execute(select(func.count()).select_from(organizations)).scalar_one(),
-            "contacts": conn.execute(select(func.count()).select_from(contacts)).scalar_one(),
+            "organizations": conn.execute(
+                select(func.count()).select_from(organizations)
+            ).scalar_one(),
+            "contacts": conn.execute(
+                select(func.count()).select_from(contacts)
+            ).scalar_one(),
             "deals": conn.execute(select(func.count()).select_from(deals)).scalar_one(),
-            "activities": conn.execute(select(func.count()).select_from(activities)).scalar_one(),
+            "activities": conn.execute(
+                select(func.count()).select_from(activities)
+            ).scalar_one(),
         }

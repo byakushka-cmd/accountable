@@ -3,6 +3,7 @@ import { ApiError } from "../api";
 import { nowLocalInput, toLocalInput } from "../lib/format";
 import type { Activity, ActivityType, Contact, Deal } from "../lib/types";
 import { Dialog } from "./Dialog";
+import { FieldError } from "./FieldError";
 
 type Props = {
   contacts: Contact[];
@@ -13,6 +14,13 @@ type Props = {
   onClose: () => void;
   onSave: (payload: Record<string, unknown>) => Promise<void>;
 };
+
+function initialWhen(initial?: Activity | null) {
+  if (initial?.happened_at) {
+    return toLocalInput(initial.happened_at);
+  }
+  return nowLocalInput();
+}
 
 export function ActivityForm({
   contacts,
@@ -25,11 +33,13 @@ export function ActivityForm({
 }: Props) {
   const [type, setType] = useState<ActivityType>(initial?.type ?? "note");
   const [description, setDescription] = useState(initial?.description ?? "");
-  const [contactId, setContactId] = useState(String(lockedContactId ?? initial?.contact_id ?? ""));
-  const [dealId, setDealId] = useState(String(lockedDealId ?? initial?.deal_id ?? ""));
-  const [happenedAt, setHappenedAt] = useState(
-    initial?.happened_at ? toLocalInput(initial.happened_at) : nowLocalInput(),
+  const [contactId, setContactId] = useState(
+    String(lockedContactId ?? initial?.contact_id ?? ""),
   );
+  const [dealId, setDealId] = useState(
+    String(lockedDealId ?? initial?.deal_id ?? ""),
+  );
+  const [happenedAt, setHappenedAt] = useState(initialWhen(initial));
   const [followUp, setFollowUp] = useState(initial?.follow_up_date ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -51,10 +61,17 @@ export function ActivityForm({
   }
 
   return (
-    <Dialog title={initial ? "Edit activity" : "Log activity"} onClose={onClose}>
+    <Dialog
+      title={initial ? "Edit activity" : "Log activity"}
+      onClose={onClose}
+    >
       <div className="field">
         <label htmlFor="activity-type">Type</label>
-        <select id="activity-type" value={type} onChange={(event) => setType(event.target.value as ActivityType)}>
+        <select
+          id="activity-type"
+          value={type}
+          onChange={(event) => setType(event.target.value as ActivityType)}
+        >
           <option value="note">Note</option>
           <option value="call">Call</option>
           <option value="email">Email</option>
@@ -67,7 +84,7 @@ export function ActivityForm({
           value={description}
           onChange={(event) => setDescription(event.target.value)}
         />
-        {errors.description ? <div className="field-error">{errors.description}</div> : null}
+        <FieldError message={errors.description} />
       </div>
       <div className="field">
         <label htmlFor="activity-contact">Contact</label>
@@ -100,7 +117,7 @@ export function ActivityForm({
             </option>
           ))}
         </select>
-        {errors.contact_id ? <div className="field-error">{errors.contact_id}</div> : null}
+        <FieldError message={errors.contact_id} />
       </div>
       <div className="field">
         <label htmlFor="activity-when">When</label>
@@ -124,7 +141,11 @@ export function ActivityForm({
         <button className="btn" type="button" onClick={onClose}>
           Cancel
         </button>
-        <button className="btn btn-primary" type="button" onClick={() => void submit()}>
+        <button
+          className="btn btn-primary"
+          type="button"
+          onClick={() => void submit()}
+        >
           Save
         </button>
       </div>
