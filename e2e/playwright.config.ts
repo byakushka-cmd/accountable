@@ -8,6 +8,15 @@ export default defineConfig({
   testDir: ".",
   workers: 1,
   fullyParallel: false,
+  reporter: process.env.CI
+    ? [
+        ["dot"],
+        [
+          "html",
+          { outputFolder: path.join(root, "playwright-report"), open: "never" },
+        ],
+      ]
+    : "list",
   use: {
     channel: "chrome",
     viewport: { width: 1440, height: 900 },
