@@ -19,4 +19,8 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 `npm test` runs every unit and end-to-end test: pytest, Vitest, then Playwright. The command fails if any test fails.
 
-`npm run check` runs the repo checks and fails if any of them fails: Prettier and ESLint, ruff, complexity, tsc, ty, gitleaks, and the tests with unit coverage of at least 80%. `npm run check:quick` runs the same checks without the end-to-end tests. `npm run format` fixes formatting.
+`npm run check:quick` runs secret scans, Prettier and ESLint (including security rules), Ruff formatting, lint, complexity, Python security rules, tsc, ty, and unit tests with at least 80% coverage. `npm run check` additionally runs the harness regression suite, online dependency audits and end-to-end tests. `npm run format` fixes formatting.
+
+Use `npm run hooks:install` to install and verify both Git hooks after checking out the project. Local dependency installation also runs this setup. Pre-commit formats staged source files and runs static checks and staged secret scanning. Pre-push requires a clean checkout of the outgoing commit and runs the full check. CI runs the same full check, with an early secret scan before dependencies are installed.
+
+Run `npm run check:harness` to test the secret scanner, installed hooks, and security lint using disposable fixtures. Agent hooks in `.cursor/hooks.json` and `.codex/hooks.json` protect environment-file edits and request one retry when the quick check fails. Codex requires the project hooks to be reviewed and trusted before dispatching them.

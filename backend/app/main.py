@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from contextlib import asynccontextmanager
 from typing import Annotated
 
@@ -191,7 +192,7 @@ def create_app() -> FastAPI:
     def pipeline():
         return db.pipeline()
 
-    if not db.is_app_database():
+    if os.environ.get("ACCOUNTABLE_TEST_RESET") == "1" and not db.is_app_database():
 
         @app.post("/api/test/reset")
         def test_reset():

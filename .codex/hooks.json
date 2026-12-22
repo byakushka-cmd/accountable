@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|apply_patch|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/agent-hooks.mjs\" codex-env",
+            "statusMessage": "Checking environment-file edits"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/agent-hooks.mjs\" codex-stop",
+            "statusMessage": "Running Accountable quick checks",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}

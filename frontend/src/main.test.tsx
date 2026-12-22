@@ -8,7 +8,9 @@ vi.mock("react-dom/client", () => ({
 
 describe("main", () => {
   it("mounts the app into the root element", async () => {
-    document.body.innerHTML = '<div id="root"></div>';
+    const root = document.createElement("div");
+    root.id = "root";
+    document.body.replaceChildren(root);
     await import("./main");
     expect(render).toHaveBeenCalledOnce();
   });

@@ -99,12 +99,57 @@ def test_emptied_database_is_not_refilled(client: TestClient, db_file: Path):
 def test_reset_endpoint_absent_on_app_database(monkeypatch, tmp_path):
     monkeypatch.setattr(db, "DEFAULT_DB", tmp_path / "accountable.db")
     monkeypatch.setenv("ACCOUNTABLE_DB", str(tmp_path / "accountable.db"))
+    monkeypatch.setenv("ACCOUNTABLE_TEST_RESET", "1")
     db.reset_engine()
     application = create_app()
     with TestClient(application) as app_client:
         response = app_client.post("/api/test/reset")
         assert response.status_code == 404
     db.reset_engine()
+
+
+def test_reset_endpoint_requires_explicit_test_mode(db_file, monkeypatch):
+    monkeypatch.delenv("ACCOUNTABLE_TEST_RESET", raising=False)
+    with TestClient(create_app()) as app_client:
+        created = app_client.post(
+            "/api/organizations", json={"name": "Keep this record"}
+        )
+        assert created.status_code == 200
+        assert app_client.post("/api/test/reset").status_code == 404
+        assert (
+            app_client.get(f"/api/organizations/{created.json()['id']}").status_code
+            == 200
+        )
+
+    monkeypatch.setenv("ACCOUNTABLE_TEST_RESET", "1")
+    with TestClient(create_app()) as app_client:
+        assert app_client.post("/api/test/reset").status_code == 200
+        assert all(
+            row["name"] != "Keep this record"
+            for row in app_client.get("/api/organizations").json()
+        )
+
+
+def test_malformed_text_fields_are_rejected(client):
+    response = client.post("/api/organizations", json={"name": 123})
+    assert response.status_code == 422
+    assert "name" in response.json()["errors"]
+    response = client.post("/api/organizations", json={"name": "Valid", "notes": []})
+    assert response.status_code == 422
+    assert "notes" in response.json()["errors"]
+
+
+def test_malformed_record_ids_are_rejected(client):
+    response = client.post(
+        "/api/contacts", json={"name": "Invalid ID", "organization_id": "bad"}
+    )
+    assert response.status_code == 422
+    assert "organization_id" in response.json()["errors"]
+    response = client.post(
+        "/api/activities", json={"description": "Invalid ID", "contact_id": 2**64}
+    )
+    assert response.status_code == 422
+    assert "contact_id" in response.json()["errors"]
 
 
 def test_record_crud_and_validation(client: TestClient):

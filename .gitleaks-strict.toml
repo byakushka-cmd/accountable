@@ -1,0 +1,10 @@
+title = "Accountable supplemental credential rules"
+
+# Run separately so Gitleaks' default global stopwords cannot suppress this rule.
+[[rules]]
+id = "accountable-sk-token"
+description = "Potential hardcoded sk-prefixed credential"
+regex = '''\b(sk-[a-zA-Z0-9_-]{20,150})\b'''
+secretGroup = 1
+entropy = 3.5
+keywords = ["sk-"]

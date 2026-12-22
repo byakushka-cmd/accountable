@@ -285,18 +285,46 @@ def month_label(year: int, month: int) -> str:
     return f"{year:04d}-{month:02d}"
 
 
-def _trim(value: str | None) -> str | None:
+def _trim(value: str | None, field: str = "form") -> str | None:
     if value is None:
         return None
+    if not isinstance(value, str):
+        raise FieldError({field: "Enter text"})
     text = value.strip()
     return text or None
 
 
 def _require_name(value: str | None, field: str = "name") -> str:
-    name = _trim(value)
+    name = _trim(value, field)
     if not name:
         raise FieldError({field: "Enter a name"})
     return name
+
+
+def _record_id(value, field: str, message: str = "Choose a valid record") -> int:
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        raise FieldError({field: message})
+    try:
+        identifier = int(value)
+    except ValueError as exc:
+        raise FieldError({field: message}) from exc
+    if not 0 < identifier <= 2**63 - 1:
+        raise FieldError({field: message})
+    return identifier
+
+
+def _replacement_ids(payload: dict) -> dict[int, int]:
+    raw = payload.get("deal_main_contacts") or {}
+    if not isinstance(raw, dict):
+        raise FieldError({"deal_main_contacts": "Choose valid replacement contacts"})
+    replacements = {}
+    for key, value in raw.items():
+        if not value:
+            continue
+        replacements[_record_id(key, "deal_main_contacts")] = _record_id(
+            value, "deal_main_contacts"
+        )
+    return replacements
 
 
 def _parse_date(value, field: str) -> date:
@@ -501,7 +529,7 @@ def change_stage(
 
 
 def _validate_email(email: str | None) -> str | None:
-    email = _trim(email)
+    email = _trim(email, "email")
     if email and not EMAIL_RE.match(email):
         raise FieldError({"email": "Enter an email address"})
     return email
@@ -609,9 +637,9 @@ def create_organization(payload: dict) -> dict:
         result = conn.execute(
             insert(organizations).values(
                 name=name,
-                website=_trim(payload.get("website")),
-                industry=_trim(payload.get("industry")),
-                notes=_trim(payload.get("notes")),
+                website=_trim(payload.get("website"), "website"),
+                industry=_trim(payload.get("industry"), "industry"),
+                notes=_trim(payload.get("notes"), "notes"),
                 created_at=now,
                 updated_at=now,
             )
@@ -628,11 +656,11 @@ def update_organization(org_id: int, payload: dict) -> dict:
         if "name" in payload:
             values["name"] = _require_name(payload.get("name"))
         if "website" in payload:
-            values["website"] = _trim(payload.get("website"))
+            values["website"] = _trim(payload.get("website"), "website")
         if "industry" in payload:
-            values["industry"] = _trim(payload.get("industry"))
+            values["industry"] = _trim(payload.get("industry"), "industry")
         if "notes" in payload:
-            values["notes"] = _trim(payload.get("notes"))
+            values["notes"] = _trim(payload.get("notes"), "notes")
         conn.execute(
             update(organizations).where(organizations.c.id == org_id).values(**values)
         )
@@ -850,20 +878,20 @@ def create_contact(payload: dict) -> dict:
     name = _require_name(payload.get("name"))
     email = _validate_email(payload.get("email"))
     status = _validate_status(payload.get("status"), "lead")
-    org_id = payload.get("organization_id")
-    if not org_id:
-        raise FieldError({"organization_id": "Choose an organization"})
+    org_id = _record_id(
+        payload.get("organization_id"), "organization_id", "Choose an organization"
+    )
     now = utcnow()
     engine = get_engine()
     with engine.begin() as conn:
-        _get_org(conn, int(org_id))
+        _get_org(conn, org_id)
         result = conn.execute(
             insert(contacts).values(
                 name=name,
                 email=email,
-                phone=_trim(payload.get("phone")),
-                job_title=_trim(payload.get("job_title")),
-                organization_id=int(org_id),
+                phone=_trim(payload.get("phone"), "phone"),
+                job_title=_trim(payload.get("job_title"), "job_title"),
+                organization_id=org_id,
                 status=status,
                 created_at=now,
                 updated_at=now,
@@ -883,30 +911,26 @@ def update_contact(contact_id: int, payload: dict) -> dict:
         if "email" in payload:
             values["email"] = _validate_email(payload.get("email"))
         if "phone" in payload:
-            values["phone"] = _trim(payload.get("phone"))
+            values["phone"] = _trim(payload.get("phone"), "phone")
         if "job_title" in payload:
-            values["job_title"] = _trim(payload.get("job_title"))
+            values["job_title"] = _trim(payload.get("job_title"), "job_title")
         if "status" in payload:
             values["status"] = _validate_status(
                 payload.get("status"), current["status"]
             )
-        new_org = payload.get("organization_id", current["organization_id"])
+        new_org = _record_id(
+            payload.get("organization_id", current["organization_id"]),
+            "organization_id",
+            "Choose an organization",
+        )
         if new_org != current["organization_id"]:
-            _get_org(conn, int(new_org))
+            _get_org(conn, new_org)
             owned = (
                 conn.execute(select(deals).where(deals.c.main_contact_id == contact_id))
                 .mappings()
                 .all()
             )
-            raw_replacements = payload.get("deal_main_contacts") or {}
-            replacements: dict[int, int] = {}
-            for key, value in raw_replacements.items():
-                try:
-                    replacement_id = int(value)
-                except (TypeError, ValueError):
-                    continue
-                if replacement_id > 0:
-                    replacements[int(key)] = replacement_id
+            replacements = _replacement_ids(payload)
             missing = [deal for deal in owned if deal["id"] not in replacements]
             if missing:
                 names = ", ".join(deal["name"] for deal in missing)
@@ -922,7 +946,7 @@ def update_contact(contact_id: int, payload: dict) -> dict:
                         }
                     )
                 replacement = _get_contact(conn, replacement_id)
-                if replacement["organization_id"] != int(new_org):
+                if replacement["organization_id"] != new_org:
                     raise FieldError(
                         {
                             "deal_main_contacts": "Each new main contact must belong to the new organization"
@@ -933,10 +957,10 @@ def update_contact(contact_id: int, payload: dict) -> dict:
                     .where(deals.c.id == deal["id"])
                     .values(main_contact_id=replacement_id, updated_at=utcnow())
                 )
-            values["organization_id"] = int(new_org)
+            values["organization_id"] = new_org
         elif "organization_id" in payload:
-            _get_org(conn, int(new_org))
-            values["organization_id"] = int(new_org)
+            _get_org(conn, new_org)
+            values["organization_id"] = new_org
         conn.execute(
             update(contacts).where(contacts.c.id == contact_id).values(**values)
         )
@@ -1070,19 +1094,10 @@ def _deal_fields(conn, payload: dict, current: dict | None = None) -> dict:
         if creating or "main_contact_id" in payload
         else current["main_contact_id"]
     )
-    if not org_id:
-        raise FieldError({"organization_id": "Choose an organization"})
-    if not contact_id:
-        raise FieldError({"main_contact_id": "Choose a main contact"})
-    try:
-        contact_id = int(contact_id)
-        org_id = int(org_id)
-    except (TypeError, ValueError) as exc:
-        raise FieldError({"main_contact_id": "Choose a main contact"}) from exc
-    if contact_id <= 0:
-        raise FieldError({"main_contact_id": "Choose a main contact"})
-    _get_org(conn, int(org_id))
-    _contact_belongs(conn, int(contact_id), int(org_id))
+    org_id = _record_id(org_id, "organization_id", "Choose an organization")
+    contact_id = _record_id(contact_id, "main_contact_id", "Choose a main contact")
+    _get_org(conn, org_id)
+    _contact_belongs(conn, contact_id, org_id)
     stage = _validate_stage(
         payload.get("stage") if creating or "stage" in payload else current["stage"]
     )
@@ -1092,10 +1107,12 @@ def _deal_fields(conn, payload: dict, current: dict | None = None) -> dict:
             raise FieldError({"value": "Enter a value"})
         try:
             value = int(raw_value)
-        except (TypeError, ValueError) as exc:
+        except (TypeError, ValueError, OverflowError) as exc:
             raise FieldError({"value": "Enter a whole number of dollars"}) from exc
         if value < 0:
             raise FieldError({"value": "Value cannot be negative"})
+        if value > 2**63 - 1:
+            raise FieldError({"value": "Value is too large"})
     else:
         value = current["value"]
     close_raw = (
@@ -1113,7 +1130,7 @@ def _deal_fields(conn, payload: dict, current: dict | None = None) -> dict:
     ):
         try:
             probability = int(raw_probability)
-        except (TypeError, ValueError) as exc:
+        except (TypeError, ValueError, OverflowError) as exc:
             raise FieldError(
                 {"probability": "Enter a probability from 0 to 100"}
             ) from exc
@@ -1123,8 +1140,8 @@ def _deal_fields(conn, payload: dict, current: dict | None = None) -> dict:
         probability = STAGE_PROBABILITY[stage]
     return {
         "name": name,
-        "organization_id": int(org_id),
-        "main_contact_id": int(contact_id),
+        "organization_id": org_id,
+        "main_contact_id": contact_id,
         "stage": stage,
         "value": value,
         "close_date": close,
@@ -1268,8 +1285,8 @@ def delete_deal(deal_id: int) -> None:
 def _validate_activity_links(
     conn, contact_id, deal_id
 ) -> tuple[int | None, int | None]:
-    contact_id = int(contact_id) if contact_id else None
-    deal_id = int(deal_id) if deal_id else None
+    contact_id = _record_id(contact_id, "contact_id") if contact_id else None
+    deal_id = _record_id(deal_id, "deal_id") if deal_id else None
     if contact_id is None and deal_id is None:
         raise FieldError({"contact_id": "Link a contact, a deal, or both"})
     if contact_id:
@@ -1280,7 +1297,7 @@ def _validate_activity_links(
 
 
 def create_activity(payload: dict) -> dict:
-    description = _trim(payload.get("description"))
+    description = _trim(payload.get("description"), "description")
     if not description:
         raise FieldError({"description": "Enter a description"})
     activity_type = _validate_type(payload.get("type"))
@@ -1323,7 +1340,7 @@ def update_activity(activity_id: int, payload: dict) -> dict:
         if "type" in payload:
             values["type"] = _validate_type(payload.get("type"))
         if "description" in payload:
-            description = _trim(payload.get("description"))
+            description = _trim(payload.get("description"), "description")
             if not description:
                 raise FieldError({"description": "Enter a description"})
             values["description"] = description

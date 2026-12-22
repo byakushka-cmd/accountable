@@ -32,6 +32,7 @@ export default defineConfig({
       env: {
         ...process.env,
         ACCOUNTABLE_DB: dbFile,
+        ACCOUNTABLE_TEST_RESET: "1",
       },
     },
     {

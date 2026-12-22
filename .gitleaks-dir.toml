@@ -1,0 +1,8 @@
+title = "Accountable working tree"
+
+[extend]
+path = ".gitleaks.toml"
+
+[[allowlists]]
+description = "Local .env files are scanned separately if tracked or not ignored"
+paths = ['''(^|/)\.env$''']

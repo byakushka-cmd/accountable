@@ -18,11 +18,12 @@ pre-commit:
       run: npm run check:types
 
     - name: gitleaks
-      run: |
-        if ! command -v gitleaks >/dev/null 2>&1; then
-          echo "gitleaks is not installed."
-          echo "Mac: brew install gitleaks"
-          echo "Windows: winget install -e --id Gitleaks.Gitleaks"
-          exit 1
-        fi
-        gitleaks protect --staged --redact
+      run: npm run check:secrets:staged
+
+pre-push:
+  jobs:
+    - name: check
+      # Explicit file selection keeps the hook active for empty commits.
+      files: git ls-files -- package.json lefthook.yml
+      run: node scripts/pre-push.mjs {files}
+      use_stdin: true

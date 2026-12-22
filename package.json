@@ -5,6 +5,7 @@
     "frontend"
   ],
   "scripts": {
+    "postinstall": "node scripts/install-hooks.mjs",
     "dev": "concurrently --kill-others --names api,web \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir backend",
     "dev:web": "npm run dev --workspace frontend",
@@ -15,11 +16,15 @@
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "test:coverage": "uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=80 && npm run test:coverage --workspace frontend",
     "format": "prettier --write frontend && uv run ruff format backend",
-    "check:secrets": "gitleaks detect --source . --redact && gitleaks detect --no-git --source . --redact",
-    "check:lint": "prettier --check frontend && npm run lint --workspace frontend && uv run ruff format --check backend && uv run ruff check backend",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "check:secrets:staged": "node scripts/check-secrets.mjs staged",
+    "check:lint": "prettier --check frontend && npm run lint --workspace frontend && uv run ruff format --check backend && uv run ruff check backend && uv run ruff check --select S backend/app",
     "check:types": "npm run typecheck --workspace frontend && uv run ty check backend",
     "check:quick": "npm run check:secrets && npm run check:lint && npm run check:types && npm run test:coverage",
-    "check": "npm run check:quick && npm run test:e2e"
+    "check:dependencies": "npm audit --package-lock-only --audit-level=low && uv audit --locked",
+    "check:harness": "node --test scripts/harness.test.mjs",
+    "hooks:install": "lefthook install && node scripts/verify-hooks.mjs",
+    "check": "npm run check:quick && npm run check:harness && npm run check:dependencies && npm run test:e2e"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

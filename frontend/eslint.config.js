@@ -18,6 +18,22 @@ export default tseslint.config(
     },
     rules: {
       complexity: ["error", 15],
+      "no-eval": "error",
+      "no-implied-eval": "error",
+      "no-new-func": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: "Render untrusted content as text instead of raw HTML.",
+        },
+        {
+          selector:
+            "AssignmentExpression[left.property.name=/^(innerHTML|outerHTML)$/], AssignmentExpression[left.property.value=/^(innerHTML|outerHTML)$/], CallExpression[callee.property.name='insertAdjacentHTML'], CallExpression[callee.object.name='document'][callee.property.name=/^write(ln)?$/]",
+          message:
+            "Avoid direct HTML injection. Use React rendering or textContent.",
+        },
+      ],
     },
   },
   prettier,
