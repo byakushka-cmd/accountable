@@ -1,0 +1,28 @@
+pre-commit:
+  piped: true
+  jobs:
+    - name: format-frontend
+      glob: "frontend/**/*.{js,jsx,ts,tsx,mjs,cjs,css,json,html,md}"
+      run: npx prettier --write {staged_files}
+      stage_fixed: true
+
+    - name: format-backend
+      glob: "backend/**/*.py"
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+
+    - name: lint
+      run: npm run check:lint
+
+    - name: types
+      run: npm run check:types
+
+    - name: gitleaks
+      run: |
+        if ! command -v gitleaks >/dev/null 2>&1; then
+          echo "gitleaks is not installed."
+          echo "Mac: brew install gitleaks"
+          echo "Windows: winget install -e --id Gitleaks.Gitleaks"
+          exit 1
+        fi
+        gitleaks protect --staged --redact

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "command": ".cursor/hooks/block-env-edit.py",
+        "failClosed": true
+      }
+    ],
+    "stop": [
+      {
+        "command": ".cursor/hooks/check-quick.py",
+        "timeout": 600,
+        "loop_limit": 1
+      }
+    ]
+  }
+}
