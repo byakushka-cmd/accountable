@@ -16,6 +16,8 @@ Five sections:
 - **Deals**: the potential sales, with each one's stage, value and close date. Open one to see its details and its timeline. A deal still open after its expected close date stands out, in the table and on its pipeline card.
 - **Pipeline**: the deals as cards on a board, one column per stage, including Won and Lost. Drag a card to another column to change the deal's stage, or within a column to change its place. A card can be dropped anywhere in a column, and it stays where it was dropped. A new deal can be added straight into a column, at that stage. The board shows the total value and expected revenue of the deals still open, each open column shows its own, and the figures change as soon as a card moves. Won and Lost columns show this quarter only, with a link to the rest in Deals, and they do not add to the open totals.
 
+Every page has a light and dark mode toggle in the top bar. Light mode is the default.
+
 This document describes the product as it is.
 
 ---
@@ -25,12 +27,12 @@ This document describes the product as it is.
 ### 1.1 Who and where
 
 - **User:** one salesperson, using the latest Chrome or Edge on their own computer.
-- **Screens:** laptop and desktop, designed at 1440×900 and working down to 1280×800. Light mode only.
+- **Screens:** laptop and desktop, designed at 1440×900 and working down to 1280×800. Light mode by default, with a dark mode the user can switch to.
 - **Runs locally:** no internet needed to use the app. Data lives in a SQLite file.
 - **Start:** after a one-time setup of Node, uv and `npm install`, `npm run dev` starts the app.
 - **Saving:** every change saves as it is made. Changes survive a refresh and a restart.
 
-**Not in the product:** sign-in, user accounts or several users; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; running it for anyone beyond the computer it is on.
+**Not in the product:** sign-in, user accounts or several users; following the device's own dark mode setting; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; running it for anyone beyond the computer it is on.
 
 ### 1.2 Records
 
@@ -211,6 +213,7 @@ Accountable comes with realistic sample data, so every screen looks alive the fi
 - **Empty states:** a table or list with nothing in it says so in plain words and offers the matching add action.
 - **No server:** if the backend is not running, the page says so in plain words.
 - **A failed save** says what is missing or invalid, next to the field.
+- **Contrast:** in both modes, text meets WCAG AA: at least 4.5:1 for normal text and 3:1 for large text. In dark mode, chart marks and controls also reach at least 3:1 against what is behind them. Light-mode chart marks use the brand colors as they are.
 
 ---
 
@@ -230,26 +233,28 @@ The chosen mockup in section 5 is the look.
 
 **Colors**
 
-| Token | Value | Use |
-|---|---|---|
-| Page | `#F0F4F5` | Page background |
-| Panel | `#FFFFFF` | Panels, cards, dialogs and tables |
-| Ink | Midnight `#073B4C` | Text and headings |
-| Sea Green | `#06D6A0`, Midnight text | Main buttons, active navigation |
-| Sea Green text | darkened Sea Green | Sea Green as small text or links |
-| Marigold | `#FFC145`, Midnight text | Second series or stage |
-| Coral | `#F78C6B`, Midnight text | Third series or stage |
-| Cerulean | `#118AB2` | Fourth series or stage |
-| Raspberry | `#EF476F` | Late and overdue |
-| Sea Mist | `#CDD8DB` | Quiet fills, Lost |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| Page | `#F0F4F5` | `#04232E` | Page background |
+| Panel | `#FFFFFF` | `#000000` | Panels, cards, dialogs and tables |
+| Ink | Midnight `#073B4C` | Sea Mist `#CDD8DB` | Text and headings |
+| Sea Green | `#06D6A0`, Midnight text | same | Main buttons, active navigation |
+| Sea Green text | darkened Sea Green | lightened Sea Green | Sea Green as small text or links |
+| Marigold | `#FFC145`, Midnight text | same | Second series or stage |
+| Coral | `#F78C6B`, Midnight text | same | Third series or stage |
+| Cerulean | `#118AB2` | same | Fourth series or stage |
+| Raspberry | `#EF476F` | same | Late and overdue |
+| Quiet fill | Sea Mist `#CDD8DB` | `#5F7B84` | Quiet fills, Lost |
 
 When three things sit side by side, use Sea Green, Marigold and Coral, then Cerulean, then Raspberry. Raspberry is kept mainly for alerts. Cerulean and Raspberry are darkened when used behind small white text.
 
-**Surfaces.** Light mode only. Page background `#F0F4F5`, white panels and cards. Panels are rounded with no outline. No borders on one edge of panels, no single-line borders at the top of the page, and no over-use of gradient fills.
+Every color is a named token, defined once for each mode. Screens, charts, dialogs and messages use only the tokens, so the whole app changes together when the mode changes.
+
+**Surfaces.** Light mode: page background `#F0F4F5`, white panels and cards. Dark mode: page background `#04232E`, black panels and cards, Sea Mist text. Sea Green and Marigold are darkened as small text in light mode and lightened in dark mode. Panels are rounded with no outline. No borders on one edge of panels, no single-line borders at the top of the page, and no over-use of gradient fills.
 
 ### 2.2 Layout
 
-- A top bar with the product name and links to Dashboard, Organizations, Contacts, Deals and Pipeline.
+- A top bar with the product name, links to Dashboard, Organizations, Contacts, Deals and Pipeline, and the light and dark mode toggle at its right end.
 - The dashboard is the landing page.
 - Record pages show the record, its linked records, and on contacts and deals the timeline.
 - Forms and delete confirmations open as dialogs.
@@ -267,7 +272,16 @@ When three things sit side by side, use Sea Green, Marigold and Coral, then Ceru
 
 **Pipeline.** The board described in 1.6. Stage name, count, totals and Add deal sit on the same rows in every column. Inside each card, value and expected revenue sit on one row, and close date and probability sit on the next. Money sits left, expected revenue and probability sit right, and dates line up under the values.
 
-### 2.4 Messages
+### 2.4 Light and dark mode
+
+- The toggle in the top bar switches between light and dark mode on any page. It says which mode it switches to.
+- Light mode is the default. The choice is remembered in this browser and kept after a refresh or restart.
+- A saved dark mode applies before the page draws, so the page never shows light first.
+- The mode does not follow the device's own dark mode setting.
+- Charts, the pipeline board, dialogs, empty states and messages all follow the mode.
+- Light mode looks the same as it did before dark mode existed, apart from the toggle.
+
+### 2.5 Messages
 
 - Delete confirmation names the record and lists linked records that will go.
 - A blocked contact delete names the deals in the way.
@@ -286,6 +300,7 @@ When three things sit side by side, use Sea Green, Marigold and Coral, then Ceru
   - `npm run dev` starts backend and frontend together
   - `npm test` runs all tests and fails if any fail
   - `npm run seed` resets to the sample data after confirmation
+- **Mode:** the light or dark choice is saved in the browser's local storage. It is a display preference, not data, so it is not in the database or the API. Colors live as tokens in one stylesheet, with one set for each mode.
 - **API:** JSON resources for organizations, contacts, deals, activities, stage changes, dashboard figures and pipeline order. The frontend does not keep a second copy of the truth.
 - **Tests:** Vitest for the frontend, pytest for the backend, Playwright Test with installed Google Chrome in `e2e/`. Tests use their own database.
 - **Docs:** `docs/STATUS.md` says how to run the app. `README.md` stays as it is.
@@ -304,7 +319,8 @@ Tests are necessary. Someone also uses the app end to end in the latest Chrome o
 | Pipeline drag, stage, probability, order, totals, late deals | Unit tests for probability and totals; end-to-end tests for drag, refresh and late styling |
 | Activities, timelines, follow-ups | End-to-end tests for logging, shared activities, stage-change entries, dashboard follow-ups and mark done |
 | Dashboard figures match the data | Unit tests for the figures; an end-to-end check after marking a deal won and adding a follow-up |
-| Brand and dashboard charts | Checked by eye against `docs/BRAND.md` and the chosen mockup |
+| Brand and dashboard charts | Checked by eye against `docs/BRAND.md` and the chosen mockup, in both modes |
+| Light and dark mode | End-to-end test that the toggle switches the mode and that the choice is kept after a reload; contrast checked against 1.8 |
 
 Negative paths that tests cover: delete confirmation and cancel; blocked contact delete; deal save without organization or main contact; contact move that still needs a new main contact; activity with neither contact nor deal; search with no matches.
 
@@ -319,3 +335,5 @@ Chosen on 2026-12-21: `docs/mockups/mockup-chosen.html`, with screenshots beside
 - **Alignment:** the six columns share one grid. Stage name, count, totals and Add deal sit on the same rows in every column. Inside each card, money sits left, expected revenue and probability sit right, and dates line up under the values.
 
 The Ledger dashboard is easier to read at a glance, and the Studio pipeline shows more of each deal without crowding. Matching the pipeline to the dashboard keeps the two screens looking like one product.
+
+The mockup is in light mode. Dark mode keeps the same layout and swaps in the dark surfaces and ink from 2.1.
