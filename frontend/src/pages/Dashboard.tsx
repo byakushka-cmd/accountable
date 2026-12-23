@@ -22,6 +22,21 @@ import type { DashboardData } from "../lib/types";
 import { EmptyState } from "../ui/EmptyState";
 import { NoServer } from "../ui/NoServer";
 
+// Recharts styles these parts inline, so the tokens go in as props.
+const AXIS = { stroke: "var(--chart-axis)", tick: { fontSize: 11 } };
+const TOOLTIP_STYLE = {
+  contentStyle: {
+    backgroundColor: "var(--chart-tooltip)",
+    border: "1px solid var(--chart-tooltip-line)",
+  },
+  labelStyle: { color: "var(--chart-tooltip-label)" },
+  labelFormatter: (value: unknown) => monthTick(String(value ?? "")),
+};
+
+function tooltipValue(seriesColor: string) {
+  return { color: `var(--chart-tooltip-value, ${seriesColor})` };
+}
+
 const FUNNEL_COLORS = [
   "var(--sea)",
   "var(--marigold)",
@@ -74,18 +89,16 @@ export function Dashboard() {
         <ResponsiveContainer width="100%" height={240}>
           <LineChart data={lineChartRows(data)}>
             <CartesianGrid stroke="var(--line)" vertical={false} />
-            <XAxis
-              dataKey="month"
-              tick={{ fontSize: 11 }}
-              tickFormatter={monthTick}
-            />
+            <XAxis {...AXIS} dataKey="month" tickFormatter={monthTick} />
             <YAxis
-              tick={{ fontSize: 11 }}
+              {...AXIS}
               tickFormatter={(value) => money(Number(value))}
               width={72}
             />
             <Tooltip
-              labelFormatter={(value) => monthTick(String(value ?? ""))}
+              {...TOOLTIP_STYLE}
+              itemStyle={tooltipValue("var(--cerulean)")}
+              cursor={{ stroke: "var(--chart-cursor)" }}
             />
             <Line
               type="monotone"
@@ -93,6 +106,7 @@ export function Dashboard() {
               stroke="var(--cerulean)"
               strokeWidth={3}
               dot={false}
+              activeDot={{ stroke: "var(--chart-active-dot)" }}
             />
           </LineChart>
         </ResponsiveContainer>
@@ -103,14 +117,15 @@ export function Dashboard() {
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={barChartRows(data)}>
               <CartesianGrid stroke="var(--line)" vertical={false} />
-              <XAxis
-                dataKey="month"
-                tick={{ fontSize: 11 }}
-                tickFormatter={monthTick}
-              />
-              <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+              <XAxis {...AXIS} dataKey="month" tickFormatter={monthTick} />
+              <YAxis {...AXIS} allowDecimals={false} />
               <Tooltip
-                labelFormatter={(value) => monthTick(String(value ?? ""))}
+                {...TOOLTIP_STYLE}
+                itemStyle={tooltipValue("var(--sea)")}
+                cursor={{
+                  fill: "var(--chart-cursor)",
+                  stroke: "var(--chart-cursor)",
+                }}
               />
               <Bar dataKey="deals" fill="var(--sea)" radius={[6, 6, 0, 0]} />
             </BarChart>

@@ -5,6 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:," />
     <title>Accountable</title>
+    <script>
+      // Applies a saved dark mode before the page draws. Same key and
+      // attribute as src/lib/mode.ts; e2e/mode.spec.ts fails if they drift.
+      try {
+        if (localStorage.getItem("accountable-mode") === "dark") {
+          document.documentElement.dataset.mode = "dark";
+        }
+      } catch {
+        // Blocked storage means light mode.
+      }
+    </script>
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
   </head>
   <body>
     <div id="root"></div>

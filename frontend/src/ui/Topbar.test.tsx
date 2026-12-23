@@ -22,4 +22,16 @@ describe("Topbar", () => {
       "/organizations",
     );
   });
+
+  it("puts the mode toggle after the navigation", () => {
+    render(
+      <MemoryRouter>
+        <Topbar />
+      </MemoryRouter>,
+    );
+    const nav = screen.getByRole("navigation");
+    const toggle = screen.getByRole("button", { name: "Dark mode" });
+    expect(nav.nextElementSibling).toBe(toggle);
+    expect(screen.getByRole("banner")).toContainElement(toggle);
+  });
 });

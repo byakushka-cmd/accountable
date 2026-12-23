@@ -1,3 +1,8 @@
+/*
+ * Every color in the app. Light mode is :root; dark mode overrides it below.
+ * tokens.test.ts checks the values and the contrast pairs in both modes, so a
+ * new token goes into that test in the same change.
+ */
 :root {
   --page: #f0f4f5;
   --panel: #ffffff;
@@ -11,9 +16,62 @@
   --raspberry: #ef476f;
   --raspberry-text: #c42850;
   --late: #fde8ee;
-  --mist: #cdd8db;
+  --quiet: #cdd8db;
   --line: #e7eeef;
   --today: #fff4d6;
   --today-text: #8a5d00;
   --soon: #e5f8f3;
+  --hover: #f7fbfb;
+  --on-ink: #ffffff;
+  --on-accent: #073b4c;
+  --overlay: rgb(7 59 76 / 35%);
+  --shadow: rgb(7 59 76 / 16%);
+  /* The chart values below match the Recharts 3.11 defaults they replace. */
+  --chart-tooltip: #ffffff;
+  --chart-tooltip-line: #cccccc;
+  --chart-tooltip-label: #073b4c;
+  --chart-axis: #666666;
+  --chart-cursor: #cccccc;
+  --chart-active-dot: #ffffff;
+  /*
+   * --chart-tooltip-value is left unset on purpose, so tooltip values keep
+   * their series color. Set it here to give them one color in both modes.
+   */
+  --field-edge: transparent;
+}
+
+/*
+ * Set before the page draws by the script in index.html, and on toggle by
+ * src/lib/mode.ts. Brand fills (Sea Green to Raspberry) are the same as light.
+ */
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --page: #04232e;
+  --panel: #000000;
+  --ink: #cdd8db;
+  --muted: #8fa9b0;
+  --sea-text: #5ee3bf;
+  --raspberry-text: #ff8aa5;
+  --late: #3a1424;
+  --quiet: #5f7b84;
+  --line: #163540;
+  --today: #33290a;
+  --today-text: #ffd27a;
+  --soon: #06302a;
+  --hover: #0b2f3b;
+  --on-ink: #073b4c;
+  --on-accent: #073b4c;
+  --overlay: rgb(4 35 46 / 85%);
+  --shadow: rgb(0 0 0 / 70%);
+  --chart-tooltip: #000000;
+  --chart-tooltip-line: #3c5560;
+  --chart-tooltip-label: #cdd8db;
+  --chart-axis: #8fa9b0;
+  --chart-cursor: #163540;
+  --chart-active-dot: #000000;
+  --field-edge: #5f7b84;
+}
+
+html {
+  background: var(--page);
 }

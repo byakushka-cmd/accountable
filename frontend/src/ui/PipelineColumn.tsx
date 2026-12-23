@@ -14,7 +14,7 @@ const DOT: Record<string, string> = {
   proposal: "var(--coral)",
   negotiation: "var(--cerulean)",
   won: "var(--sea-text)",
-  lost: "var(--mist)",
+  lost: "var(--quiet)",
 };
 
 type Props = {
