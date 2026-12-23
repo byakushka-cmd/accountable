@@ -15,6 +15,8 @@ Each change has a folder `docs/changes/<branch name>/` with its `intent.md` and 
 
 Update `docs/STATUS.md` when you finish a piece of work
 
+At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`.
+
 ## Tests
 
 `npm test` runs every unit and end-to-end test: pytest, Vitest, then Playwright. The command fails if any test fails.
