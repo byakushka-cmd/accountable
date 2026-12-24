@@ -176,7 +176,7 @@ Organizations, Contacts and Deals:
 | Contacts | Name, Status, Organization, Job title, Email, Phone | Name, A to Z |
 | Deals | Name, Organization, Main contact, Stage, Value, Probability, Close date | Close date, soonest first |
 
-Contacts also have a status filter: All, Lead, Qualified or Customer. It works together with the search.
+Contacts also have a status filter: All, Lead, Qualified or Customer. It works together with the search. The chosen status is kept in the page address, such as `/contacts?status=lead`, so it stays after a refresh. An unknown status shows All.
 
 From an organization, contact or deal page you can edit and delete that record. From a contact or deal page you can also log, edit and delete activities. From an organization page you can add a contact or deal already linked to that organization.
 

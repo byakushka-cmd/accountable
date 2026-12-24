@@ -11,3 +11,5 @@ Dark mode is done (`docs/changes/dark-mode/`). The toggle at the right end of th
 GitHub Actions runs `npm run check` on every branch push after scanning the repository for secrets. It uses the runner's installed Chrome and uploads the Playwright HTML report on check failure when a report is available.
 
 Harness security hardening adds shared staged, history and working-tree secret scans, including a supplemental credential rule, executable pre-commit and pre-push setup, agent completion and environment-file hooks, dependency audits, security lint, and disposable harness regression tests. The database reset API requires explicit test mode and a non-default database, and malformed text fields and record IDs return validation errors. The full quality check requires access to the npm and OSV advisory services.
+
+The Contacts status filter is kept in the page address (`/contacts?status=lead`), so it stays after a refresh (`docs/changes/contacts-filter-url/`). Search and sort still reset on a refresh.

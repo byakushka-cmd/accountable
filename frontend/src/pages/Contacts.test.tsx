@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api } from "../api";
 import {
@@ -26,9 +26,15 @@ vi.mock("../api", async () => {
   };
 });
 
-function renderPage() {
+function Address() {
+  const location = useLocation();
+  return <output aria-label="Address">{location.search}</output>;
+}
+
+function renderPage(entry = "/contacts") {
   return render(
-    <MemoryRouter initialEntries={["/contacts"]}>
+    <MemoryRouter initialEntries={[entry]}>
+      <Address />
       <Routes>
         <Route path="/contacts" element={<Contacts />} />
         <Route path="/contacts/:id" element={<p>Contact detail</p>} />
@@ -66,6 +72,38 @@ describe("Contacts", () => {
     expect(screen.queryByText("Leo Martins")).not.toBeInTheDocument();
     expect(screen.getByText('No matches for "rita".')).toBeInTheDocument();
   });
+
+  it("keeps the status filter in the address", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    expect(await screen.findByText("Rita Gomez")).toBeInTheDocument();
+    expect(screen.getByLabelText("Address")).toHaveTextContent(/^$/);
+    await user.click(screen.getByRole("button", { name: "Lead" }));
+    expect(screen.getByLabelText("Address")).toHaveTextContent("?status=lead");
+    await user.click(screen.getByRole("button", { name: "All" }));
+    expect(screen.getByLabelText("Address")).toHaveTextContent(/^$/);
+  });
+
+  it("starts from the status in the address", async () => {
+    renderPage("/contacts?status=lead");
+    expect(await screen.findByText("Leo Martins")).toBeInTheDocument();
+    expect(screen.queryByText("Rita Gomez")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lead" })).toHaveClass(
+      "btn-primary",
+    );
+  });
+
+  it.each(["bogus", "Lead", ""])(
+    "shows every contact for an unknown status %j",
+    async (value) => {
+      renderPage(`/contacts?status=${value}`);
+      expect(await screen.findByText("Rita Gomez")).toBeInTheDocument();
+      expect(screen.getByText("Leo Martins")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "All" })).toHaveClass(
+        "btn-primary",
+      );
+    },
+  );
 
   it("opens, adds, edits, and deletes a contact", async () => {
     const user = userEvent.setup();

@@ -54,6 +54,11 @@ test("organizations, contacts and deals can be added, searched, edited and delet
   await expect(page.getByRole("row", { name: /Casey Quinn/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Lead", exact: true }).click();
   await expect(page.getByText("Lead").first()).toBeVisible();
+  await expect(page).toHaveURL(/\/contacts\?status=lead$/);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Lead", exact: true })).toHaveClass(/btn-primary/);
+  await expect(page.locator("tbody tr").first()).toContainText("Lead");
+  await expect(page.locator("tbody tr").filter({ hasNotText: "Lead" })).toHaveCount(0);
   await page.getByRole("button", { name: "All" }).click();
   await page.getByLabel("Search").fill("no-such-contact");
   await expect(page.getByText('No matches for "no-such-contact".')).toBeVisible();

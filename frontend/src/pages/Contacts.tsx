@@ -1,18 +1,26 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useLoad } from "../lib/load";
-import type {
-  Contact,
-  Deal,
-  DeletePreview,
-  Organization,
-  Status,
-} from "../lib/types";
+import type { Contact, Deal, DeletePreview, Organization } from "../lib/types";
 import { ConfirmDelete } from "../ui/ConfirmDelete";
 import { ContactForm } from "../ui/ContactForm";
 import { DataTable } from "../ui/DataTable";
 import { NoServer } from "../ui/NoServer";
+
+const STATUSES = ["all", "lead", "qualified", "customer"] as const;
+type StatusFilter = (typeof STATUSES)[number];
+
+// Kept in the address, so a refresh or a shared link keeps the filter.
+function useStatusFilter() {
+  const [params, setParams] = useSearchParams();
+  const saved = params.get("status");
+  const status =
+    STATUSES.find((value) => value !== "all" && value === saved) ?? "all";
+  const setStatus = (value: StatusFilter) =>
+    setParams(value === "all" ? {} : { status: value }, { replace: true });
+  return [status, setStatus] as const;
+}
 
 export function Contacts() {
   const navigate = useNavigate();
@@ -20,7 +28,7 @@ export function Contacts() {
   const orgsLoad = useLoad(() => api.get<Organization[]>("/api/organizations"));
   const dealsLoad = useLoad(() => api.get<Deal[]>("/api/deals"));
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<Status | "all">("all");
+  const [status, setStatus] = useStatusFilter();
   const [editing, setEditing] = useState<Contact | null | undefined>(undefined);
   const [preview, setPreview] = useState<DeletePreview | null>(null);
   const rows = useMemo(
@@ -57,20 +65,18 @@ export function Contacts() {
         }
         extraSearch={
           <div className="filters">
-            {(["all", "lead", "qualified", "customer"] as const).map(
-              (value) => (
-                <button
-                  key={value}
-                  className={status === value ? "btn btn-primary" : "btn"}
-                  type="button"
-                  onClick={() => setStatus(value)}
-                >
-                  {value === "all"
-                    ? "All"
-                    : value[0].toUpperCase() + value.slice(1)}
-                </button>
-              ),
-            )}
+            {STATUSES.map((value) => (
+              <button
+                key={value}
+                className={status === value ? "btn btn-primary" : "btn"}
+                type="button"
+                onClick={() => setStatus(value)}
+              >
+                {value === "all"
+                  ? "All"
+                  : value[0].toUpperCase() + value.slice(1)}
+              </button>
+            ))}
           </div>
         }
         columns={[
