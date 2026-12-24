@@ -17,6 +17,10 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`.
 
+## Screenshots
+
+Take UI screenshots with Playwright at 1440×900 against the end-to-end servers, which reset the sample data. Write a temporary spec in `e2e/`, call `resetData` from `e2e/helpers.ts`, set the mode through local storage (`accountable-mode`), run only that spec with `npx playwright test -c e2e/playwright.config.ts <spec>`, then delete the spec. The sample data's dates move with the calendar, so screenshots that include dates or the dashboard differ from one day to the next. A changed PNG is not a regression unless the layout or colors changed. Compare a before and after taken on the same day.
+
 ## Tests
 
 `npm test` runs every unit and end-to-end test: pytest, Vitest, then Playwright. The command fails if any test fails.

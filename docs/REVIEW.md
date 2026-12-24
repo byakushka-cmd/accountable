@@ -1,6 +1,6 @@
 # Review policy
 
-Every change is reviewed against this policy before it merges. The reviewer reports its findings and doesn't change any code.
+Every change is reviewed against this policy before it merges. The reviewer reports its findings and doesn't change any code, apart from writing them to `docs/changes/<branch name>/review.md`, so later steps can read them.
 
 ## Passes
 
