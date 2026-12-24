@@ -6,7 +6,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 Read `docs/spec.md` first. It describes the product.
 
-Each change has a folder `docs/changes/<branch name>/` with its `intent.md` and `plan.md`. Read only the folder for the current change.
+Each change has a folder `docs/changes/<branch name>/` with its `intent.md` and `plan.md`. Read only the folder for the current change. When the work departs from `plan.md`, for example a value changed by eye, update `plan.md` in the same change so it still describes the code.
 
 - `docs/STANDARDS.md`: how to write code
 - `docs/TECH_STACK.md`: the stack
